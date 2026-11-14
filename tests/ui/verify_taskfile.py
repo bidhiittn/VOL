@@ -26,11 +26,9 @@ with sync_playwright() as p:
     chk(pg.locator("#vt-lens-rows tr[data-u]").count() == 1, "strike persists across a page reload")
     pg.click("#vt-lens-rows button.x"); pg.wait_for_timeout(150)
     chk(pg.locator("#vt-lens-rows tr[data-u]").count() == 0, "removed only by the user")
-    # Chart Factors: cards sit directly under the heatmap
+    # Chart Factors: candlestick chart + playbooks, then the hedge reference; no strike lens, no cards, no live hedge table
     pg.click('[data-page="vt-page-cf"]'); pg.wait_for_timeout(400)
-    ys = pg.evaluate("(()=>{const c=document.querySelector('#vt-cf canvas').getBoundingClientRect(),i=document.querySelector('#vt-lens [data-sec=insights]').getBoundingClientRect();return [c.bottom,i.top,i.top-c.bottom]})()")
-    chk(ys[1] >= ys[0] - 1 and ys[2] < 140, f"heatmap -> cards, no gap {ys}")
-    chk(pg.locator("#vt-lens-slot-cf .vt-lc").count() <= 4 and pg.locator("#vt-lens-slot-cf .vt-pb-t tr.tp").count() >= 3 and pg.locator("#vt-lens-slot-cf .vt-hedge-t").count() == 0, "2 cards per horizon, TP ladder, no live hedge table")
+    chk(pg.locator("#vt-cfx-cv").count() == 1 and pg.locator("#vt-lens-slot-cf .vt-hedge-t, #vt-lens-slot-cf .vt-lc").count() == 0 and pg.locator("#vt-lens-slot-cf .vt-hedge-ref").count() == 1, "chart + hedge reference only")
     pg.click('[data-page="vt-page-greeks"]'); pg.wait_for_timeout(300)
     chk(pg.is_visible("#vt-sidebar"), "sidebar on Greeks")
     chk(pg.evaluate("document.documentElement.scrollWidth") <= 1702, "no horizontal scroll")

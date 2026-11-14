@@ -405,3 +405,10 @@ T2-5 hedging, T2-6 vol/risk, T2-7 multibook_v1, T2-8 scoped LLM layer, cross-boo
 - Sidebar: scope line, Scoped read, Volatility regime and Primary book detail (DTE matrix) removed.
 - Vol Structure: "Regime:" heading and PCA descriptive text removed; reads/log are cleared on ticker change and shown only for the selected ticker (demo builds the read from that ticker's own strike cards).
 - Tests: verify_ticker_scope added; taskfile/chart/sidebar tests updated.
+
+## Chart Factors renovation
+- Heatmap removed entirely (heat renderer, palettes, metric bars, L2 streaks, flags, blocks, bid/ask, session levels, replay): Chart Factors is a single-canvas candlestick chart (+ optional volume).
+- The Strike Lens playbooks are drawn on the chart: Entry, Stop (shaded risk zone), TP1-TP3 (shaded reward zones) with R, P(hit); an insights panel shows the ladder, risk, expected R, P(touch), distance, gamma share, hold, invalidation and rationale.
+- Three views: Trade (selected playbook), Payoff (outcome probabilities and expected R under the 50/30/20 scale-out), All levels (Entry / Stop / TP1 of all four playbooks). Horizon and playbook selectors; prices follow the selected ticker (own prices for an index/ETF, futures for a family).
+- Candles are labelled example data (no bar feed). The C++ chart-factors payload is still emitted but no longer drawn.
+- Tests: verify_chart / verify_forward / heatmap GIF removed; verify_cf_chart added.

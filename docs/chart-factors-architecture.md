@@ -1,18 +1,9 @@
-# Chart Factors — Architecture (M0)
-- **Core (C++):** existing header-only models (strike_insight, strike_lens, hedge, session_track, vol) produce a `ModelSnapshot` builder (`src/chartfactors/snapshot.h`, M1). Standard is C++23 as in the repo (conflict C1: spec says C++20; C++23 is a superset — no feature depends on it).
-- **Publish:** scheduler → `bridge::publish("chart_factors", snapshot_json)` once per model epoch; ticks on a separate light channel.
-- **UI:** new page `Chart Factors` in `web/js/app.js` page nav; `web/js/chartfactors/` (vanilla JS now; TS strict + WebGL2 workers is conflict C3 — repo has no TS toolchain; proposal: canvas2D first, WebGL2 field layer in M5, TS conversion by review).
-- **Section move:** Strike Insights / Strike Lens / Hedge Flow DOM moves from the Greeks page into a Chart Factors lower stack; the Greeks page keeps the sidebar and loses the blocks (no duplicates; `strike_lens.js` slot `vt-lens-slot-greeks` retired, not hidden).
-- **Layers:** bars/price → session levels → strike field (additive blend, super-Gaussian horizontal falloff, §7.5) → level lines/chips → markers → forensics → crosshair; heatmap layer renders "unavailable" with no depth feed.
-- **Perf budget plan:** snapshot decode off-thread; field texture re-uploaded only on epoch change; tick path touches price line + crosshair only.
+# Chart Factors (current design)
 
-## As built (2026-10-30)
-- **Snapshot:** `src/chartfactors/chart_snapshot.h` emits levels (price, tags, exp, dte, p_touch, outcome/why, pill/src), markers, strike fields (struct, gex, vanna, charm, vomma, vega, delta, ptouch, oi) with `vol_k`, hedge ladder, HUD, read tokens. The epoch id is `fnv(scope key | snapshot as_of)`, so each model state has its own id and lens / multibook / chart still share it.
-- **History:** the client keeps one chart state per epoch (ring buffer of 720), never back-filled from invented data (setting `backfill`: carry first state back, or empty).
-- **Renderer (canvas2D):** raw values per epoch -> colours at render time through a 1024-entry OKLab LUT (`RAMP`), one fixed scale per metric (adaptive / absolute / lock available). Columns are placed by time; between two model states values are interpolated linearly (`blend = smooth`, labelled in the settings panel; `hold` = carry-forward). The live column and the projection ease from the previous state to the new one (~400 ms live, 0.5 replay-minutes in replay). History columns are never animated. Gaps longer than `gapMin` draw empty.
-- **View:** the vertical window eases toward its target (180 ms time constant); heat, price line, markers and flags share one transform.
-- **Verification:** `tests/ui/verify_chart.py` (geometry, colour ramp, epoch gating, parity, dynamics, golden replay checksums in `tests/golden/cf_nq_heat.json`, six-ticker render, redraw benchmark), `tests/ui/make_heatmap_gif.py` (replay GIF).
-- **Still open:** live order-flow feed (per-second columns, real bid/ask), WebGL2 renderer, binary snapshot protocol, rank-blend and rolling/session scale windows.
+A single-canvas candlestick chart (`web/js/chartfactors/cf_chart.js`) that carries the Strike Lens trade playbooks. There is no heat field, palette, L2 layer or replay any more.
 
-## Rendering and streaming (as built)
-Model states -> `buildRaw` (Float32 cols x rows, never colours) -> GL texture or CPU `buildTex`; shader/CPU apply the same t, gamma, bands, alpha, LUT. Depth: feed -> `Ring.ingest(ts, px, sz, n)` (no per-update allocation) -> dirty slot runs -> `texSubImage2D` into an R32F ring texture (one texel-row per time column, absolute column modulo ring) -> fragment shader places cells by uniforms (origin, cell size), so scrolling and rescaling never re-upload. CPU twin (`liqCpu`) renders visible rows x columns with max aggregation. Replacing the mock feed with the real API only means calling `Ring.ingest`.
+- **Data:** `VT_LENS.playbooks()` returns the selected book's top two level cards per horizon as Entry / Stop / TP1-TP3 ladders, mapped into the axis space (futures for a family, the book's own prices for an index / ETF). TP1 is the core's target; TP2 / TP3 are the next structural strikes of that horizon, else extended (marked `ext`).
+- **Candles:** example data from `cf_mock.js`, anchored to the live spot and scaled to ~0.9 of the expected move; labelled "example candles".
+- **Views:** Trade (selected playbook with shaded risk / reward zones), Payoff (outcome probabilities and expected R, assuming a 50/30/20 scale-out with stop to entry after TP1 and each card's P(hit)), All levels (Entry / Stop / TP1 of every playbook).
+- **Verification:** `tests/ui/verify_cf_chart.py`.
+- The C++ chart-factors payload (`onChartFactors`) is still produced but ignored by the UI.

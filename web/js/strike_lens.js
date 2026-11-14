@@ -60,7 +60,6 @@
     const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const ex = v => v == null ? 'n/a' : (v < 0 ? '−' : '+') + (Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(2) + 'B' : Math.abs(v) >= 1e6 ? (Math.abs(v) / 1e6).toFixed(1) + 'M' : Math.abs(v) >= 1e3 ? (Math.abs(v) / 1e3).toFixed(0) + 'K' : Math.abs(v).toFixed(0));
     const shs = v => v == null ? 'n/a' : (v < 0 ? '−' : '+') + (Math.abs(v) >= 1e6 ? (Math.abs(v) / 1e6).toFixed(2) + 'M' : Math.abs(v) >= 1e3 ? (Math.abs(v) / 1e3).toFixed(1) + 'K' : Math.abs(v).toFixed(0));
-    const VCLS = { Magnet: 'mag', Support: 'sup', Resistance: 'res', Acceleration: 'acc', Pivot: 'piv', Weak: 'weak' };
     // strike label: own space first; futures equivalent where the primary space is futures (or the toggle is on); other-book strikes shown in the focus ticker's space. Same conversion maths as the table / converter.
     function strikeLabel(id, k) {
         const P = scopeNow().ticker, b = book(id), an = L.lens.anchor, own = disp(id) + ' $' + fmt(k, b && b.tick_hint || 0.01);
@@ -106,10 +105,6 @@
         } else { key = 'fade'; name = 'Fade first touch only if momentum is exhausted'; trig = 'Fade ' + lvl + ' only after two failed pushes; otherwise stand aside'; why = 'Weak gamma at ' + lvl + ' (' + Math.round((c.gamma_share || 0) * 100) + '% share): little hedging force either way.'; }
         return { key, name, trig, why };
     };
-    // ---- level card: Valid until -> Distance / P(touch) / Fed by -> Invalidated by -> Entry playbook
-    function fedBy(c, H) {
-        const g = c.votes.filter(v => v.v > 0).map(v => v.greek).filter((x, i, a) => a.indexOf(x) === i), ex2 = (H.expiries || []).map(e => e.dte + 'D ' + Math.round((e.gamma_share || 0) * 100) + '%').join(' · ');
-        return '<b>' + esc((g.length ? g.join(' + ') : 'Gamma')) + '</b> <span class="mut">' + esc(ex2) + '</span>'; }
     // ---- Playbook: Entry / Stop / TP1-TP3 ladder. TP1 = the core's target; TP2 / TP3 = the next structural strikes of this horizon beyond TP1 in the trade direction
     //      (fallback: 1.5x / 2x the entry-to-TP1 distance, marked "ext"). R = reward / risk to the stop; the scale-out split is a fixed, visible rule (50 / 30 / 20 %).
     function ladder(c, H) {
@@ -121,38 +116,17 @@
         const t3 = beyond[1] ? mk(beyond[1].strike, beyond[1], false, '20%') : mk(Math.max(dir * (t2.px - e) + 0.5 * d1, 2 * d1) * dir + e, null, true, '20%');
         return { dir, e, st, tps: [{ px: t1, r: Math.abs(t1 - e) / risk, p: pb.p_target, ext: false, take: '50%' }, t2, t3] };
     }
-    function pbHtml(c, ap, H, spot, hz) {
-        const lg = ladder(c, H), pb = c.pb; if (!lg) return '<div class="vt-lens-empty">Playbook unavailable for this level.</div>';
-        const d = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 0.01), pc = v => v == null ? '–' : Math.round(v * 100) + '%';
-        const row = (lab, cls, px, dl, r, p, take, ext) => '<tr class="' + cls + '"><th>' + lab + (ext ? ' <i title="no further structural strike; extended from the entry-to-TP1 distance">ext</i>' : '') + '</th><td class="n">' + fmt(px, 0.01) + '</td><td class="n ' + (cls === 'stop' ? 'neg' : cls === 'tp' ? 'pos' : 'mut') + '">' + (dl == null ? '–' : d(dl)) + '</td><td class="n">' + r + '</td><td class="n">' + pc(p) + '</td><td class="tk">' + take + '</td></tr>';
-        return '<div class="vt-pb"><div class="vt-pb-h"><span class="dir ' + (lg.dir > 0 ? 'up' : 'dn') + '">' + (lg.dir > 0 ? '▲ LONG' : '▼ SHORT') + '</span><b>' + esc(ap.name) + '</b></div>' +
-            '<div class="vt-pb-trig">' + esc(ap.trig) + '</div>' +
-            '<table class="vt-pb-t"><thead><tr><th></th><th class="n">Level</th><th class="n">Δ pts</th><th class="n">R</th><th class="n">P(hit)</th><th>Take</th></tr></thead><tbody>' +
-            row('Entry', 'ent', lg.e, null, '–', null, 'at trigger', false) + row('Stop', 'stop', lg.st, lg.st - lg.e, '−1.0R', null, 'exit all', false) +
-            lg.tps.map((t, i) => row('TP' + (i + 1), 'tp', t.px, t.px - lg.e, t.r.toFixed(1) + 'R', t.p, t.take + (i === 0 ? ' · stop → entry' : ''), t.ext)).join('') + '</tbody></table><div class="vt-pb-f"><i>Hold</i> ' + esc(String(pb.hold).replace(/^hold\s+/i, '')) + '</div></div>';
-    }
-    function cardHtml(id, c, i, hz, H, I, next) {
-        const vcls = VCLS[c.verdict] || '', ap = L.approach(c, hz, H.net_gamma, I.spot, next), pb = c.pb, spot = I.spot, pts = c.strike - spot, pct = x => Math.round(x * 100) + '%';
-        const sg1 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
-        return '<details data-k="' + hz + c.strike + '" data-sk="' + (axisPx(id, c.strike) ?? '') + '" class="vt-lc ' + vcls + (c.contested ? ' contested' : '') + '"' + (i < 2 ? ' open' : '') + '><summary><b class="k" style="border-left:3px solid ' + color(id) + '">' + esc(strikeLabel(id, c.strike)) + '</b><span class="vd">' + esc(c.verdict) + (c.contested ? ' (contested)' : '') + '</span></summary>' +
-            '<div class="vt-lc-b"><div class="vt-lc-v">Valid until <b>' + esc(c.valid_until) + '</b></div>' +
-            '<div class="vt-lc-k"><span><i>Distance</i><b class="n">' + sg1(pts) + ' pts &middot; ' + sg1(c.dist_pct) + '%</b></span><span><i>P(touch)</i><b class="n">' + pct(c.p_touch) + '</b></span><span class="fb"><i>Fed by</i>' + fedBy(c, H) + '</span></div>' +
-            '<div class="vt-lc-i"><i>Invalidated by</i><ul>' + c.invalidation.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' +
-            pbHtml(c, ap, H, spot, hz) +
-            '<div class="vt-lc-why">' + esc(ap.why) + '</div></div></details>';
-    }
-    function horizonCol(id, hz) {
-        const I = book(id).insight, H = I[hz], nm = hz === 'intraday' ? 'Intraday' : 'Swing';
-        const head = '<div class="vt-lc-h"><b>' + nm + '</b><span class="mut">' + (hz === 'intraday' ? '0–1 DTE' : 'multi-day') + '</span></div>';
-        if (!H.ok) return '<div class="vt-lc-col" data-hz="' + hz + '">' + head + '<div class="vt-lens-warn">Unavailable &mdash; ' + esc(H.reason) + '</div></div>';
-        const cs = H.cards, body = cs.length ? cs.slice(0, 2).map((c, i) => { const nx = cs.filter(o => o !== c && (c.strike > I.spot ? o.strike > c.strike : o.strike < c.strike)).sort((a, b) => Math.abs(a.strike - c.strike) - Math.abs(b.strike - c.strike))[0]; return cardHtml(id, c, i, hz, H, I, nx && nx.strike); }).join('') : '<div class="vt-lens-empty">No structural strike.</div>';
-        return '<div class="vt-lc-col" data-hz="' + hz + '">' + head + body + '</div>';
-    }
-    function cardsBlock() {
-        const ids = [...L.picked].filter(id => { const b = book(id); return b && b.insight; });
-        if (!ids.length) return '<div class="vt-lens-empty">No book selected.</div>';
-        return ids.map(id => (ids.length > 1 ? '<div class="vt-lc-bk" style="color:' + color(id) + '">' + disp(id) + '</div>' : '') + '<div class="vt-lc-grid">' + horizonCol(id, 'intraday') + horizonCol(id, 'swinging') + '</div>').join('');
-    }
+    // ---- Trade playbooks for the chart: the picked book's top 2 level cards per horizon as Entry / Stop / TP1-TP3 ladders, every price mapped into the chart's axis space.
+    L.playbooks = () => {
+        if (!L.lens || !L.picked) return null; const id = [...L.picked].find(i => { const b = book(i); return b && b.insight; }); if (!id) return null;
+        const I = book(id).insight, ax = v => axisPx(id, v), out = { id, spot: ax(I.spot), tick: famMode() ? L.lens.tick : 0.01, trades: [] };
+        for (const hz of ['intraday', 'swinging']) { const H = I[hz]; if (!H || !H.ok) { out[hz] = H ? H.reason : 'unavailable'; continue; }
+            H.cards.slice(0, 2).forEach((c, i) => { const lg = ladder(c, H); if (!lg || ax(c.strike) == null) return;
+                const nx = H.cards.filter(o => o !== c && (c.strike > I.spot ? o.strike > c.strike : o.strike < c.strike)).sort((a, b) => Math.abs(a.strike - c.strike) - Math.abs(b.strike - c.strike))[0], ap = L.approach(c, hz, H.net_gamma, I.spot, nx && nx.strike);
+                out.trades.push({ hz, i, key: hz + i, dir: lg.dir, strike: ax(c.strike), strikeLabel: strikeLabel(id, c.strike), verdict: c.verdict, contested: !!c.contested, p_touch: c.p_touch, dist_pct: c.dist_pct, pts: ax(c.strike) - out.spot, gamma_share: c.gamma_share, valid_until: c.valid_until, invalidation: c.invalidation || [], votes: c.votes || [], hold: String(c.pb.hold || '').replace(/^hold\s+/i, ''),
+                    approach: ap.name, trig: ap.trig, why: ap.why, entry: ax(lg.e), stop: ax(lg.st), tps: lg.tps.map(t => ({ px: ax(t.px), r: t.r, p: t.p, ext: t.ext, take: t.take })), netG: H.net_gamma, em_pct: H.em_pct, speed: c.pb.speed, potential: c.pb.potential, style: c.pb.style, entryTxt: c.pb.entry, stopTxt: c.pb.stop, targetTxt: c.pb.target, edge: c.pb.edge || [] }); }); }
+        return out;
+    };
     L.strikeLabel = strikeLabel;
     // ---- strike lens = index/ETF -> futures conversion list. Entries persist (storage) until the USER removes them; the futures level is recomputed on every refresh.
     let _cid = 0, CK = 'vt_lens_conv'; L.conv = [];
@@ -178,7 +152,7 @@
     function buildShell(el) {
         el.innerHTML = '<section class="vt-cf-sec" data-sec="lens"><div class="vt-lens-conv"><b class="t">Strike Lens</b><select id="vt-lens-cb" aria-label="Instrument"></select><input id="vt-lens-ck" type="number" step="any" placeholder="strike" inputmode="decimal" aria-label="Strike"><button id="vt-lens-add" type="button">Convert</button></div>' +
             '<table class="vt-lens-t vt-compact"><thead><tr><th>Strike</th><th class="n">Futures</th><th class="n">Δ pts</th><th class="n">Δ %</th><th>Exposure</th><th class="n">DTE</th><th></th></tr></thead><tbody id="vt-lens-rows"></tbody></table></section>' +
-            '<section class="vt-cf-sec" data-sec="insights" hidden></section><section class="vt-cf-sec" data-sec="hedge" hidden></section>';
+            '<section class="vt-cf-sec" data-sec="hedge" hidden></section>';
         const add = () => { const id = el.querySelector('#vt-lens-cb').value, inp = el.querySelector('#vt-lens-ck'); if (L.addConv(id, parseFloat(inp.value))) { inp.value = ''; } };
         el.querySelector('#vt-lens-add').addEventListener('click', add);
         el.querySelector('#vt-lens-cb').addEventListener('change', ev => { L.customBook = ev.target.value; });
@@ -195,9 +169,8 @@
         if (sel.dataset.sig !== sig) { const keep = sel.value || L.customBook || P; sel.innerHTML = conv.map(b => '<option value="' + b.id + '">' + disp(b.id) + '</option>').join(''); sel.dataset.sig = sig; sel.value = conv.some(b => b.id === keep) ? keep : (conv[0] || {}).id; }
         el.querySelector('#vt-lens-rows').innerHTML = convRows();
         const gv = view === 'greeks', sec = n => el.querySelector('[data-sec="' + n + '"]');
-        sec('lens').hidden = gv; sec('insights').hidden = !gv; sec('hedge').hidden = !gv;   // the strike lens lives on Pricing Surfaces only
-        if (gv) { const op = new Map([...el.querySelectorAll('.vt-lc')].map(d => [d.dataset.k, d.open]));   // keep the user's open / closed cards across refreshes
-            sec('insights').innerHTML = cardsBlock(); sec('hedge').innerHTML = hedgeBlock(); el.querySelectorAll('.vt-lc').forEach(d => { if (op.has(d.dataset.k)) d.open = op.get(d.dataset.k); }); }
+        sec('lens').hidden = gv; sec('hedge').hidden = !gv;   // strike lens: Pricing Surfaces only; playbooks are drawn on the Chart Factors chart
+        if (gv) sec('hedge').innerHTML = hedgeBlock();
         el.dataset.epoch = L.lens.epoch || '';
         repaintPanels(); fire();
     }

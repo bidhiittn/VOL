@@ -10,7 +10,7 @@ The demo server serves the production UI with a feeder (`web/demo/demo.js`) that
 | Volatility Analysis | regime model, PCA views, VIX / VXN card |
 | Pricing Surfaces | risk pricing, distribution, options-market, fundamental, intraday/weekly structure, cross-asset cascades |
 | greeksChannel | Greek surfaces and the cross-book sidebar |
-| Chart Factors | candlestick + heatmap chart (all three models), then Strike Insights, Strike Lens, Hedge Flow, sidebar at its side |
+| Chart Factors | pure candlestick chart carrying the Entry / Stop / TP1-TP3 trade playbooks (Trade, Payoff, All-levels views) with an insights panel, then the Hedge Flow reference |
 
 
 ## Build and test
