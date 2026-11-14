@@ -225,7 +225,7 @@ function onRegimeStatic(jsonPayload) {
 }
 
 function onRegimeLive(jsonPayload) {
-    const data = JSON.parse(jsonPayload);
+    const data = JSON.parse(jsonPayload); window.__regimeLive = data;
     if (pcaPanel) pcaPanel.updateLive(data);
     renderPcaInsights(data);
     if (window.VT_SIDEBAR) VT_SIDEBAR.setRegime(data);
@@ -328,7 +328,7 @@ function levelEquivHtml(price) {
 }
 let _lastInsight = null;
 function insightCardHtml(data, ts) {
-    _lastInsight = [data, ts];
+    _lastInsight = [data, ts]; window.__lastInsight = _lastInsight;
     const levels = data.key_levels_structured || [];
     const row = (label, value) => value ? `<div class="vt-insight-row"><b>${label}:</b> ${highlightLevelsInText(value, levels)}</div>` : '';
     const checklist = levels.length
@@ -378,7 +378,7 @@ function insightPlaceholder(sc) {
     return `<div class="vt-insight-card"><div class="vt-insight-levels-empty">${vol ? nm + ' is a volatility index: it has no strike structure, so no structural read is produced.' : 'Waiting for the ' + nm + ' structural read.'}</div></div>`;
 }
 function resetInsight(sc) {
-    _lastInsight = null; _insightKey = scopeKey(sc);
+    _lastInsight = null; window.__lastInsight = null; _insightKey = scopeKey(sc);
     const cur = document.getElementById('vt-insight-current'), log = document.getElementById('vt-insight-log');
     if (cur) cur.innerHTML = insightPlaceholder(sc); if (log) log.innerHTML = '';
 }

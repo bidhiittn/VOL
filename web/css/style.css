@@ -649,3 +649,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--white)
 .vt-cfx-why, .vt-cfx-note { margin-top: 6px; color: #8a93a0; font-size: 10.5px; line-height: 1.4; }
 @media (max-width: 1100px) { .vt-cfx-main { grid-template-columns: 1fr; } }
 .vt-cfx-seg[hidden], .vt-cfx-main[hidden] { display: none; }
+.vt-sd { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; font: 800 10px ui-monospace, monospace; color: #0a0e13; margin-right: 4px; } .vt-sd.l { background: #35d07f; } .vt-sd.s { background: #ff6b5e; } .vt-sd.big { width: 24px; height: 24px; font-size: 13px; margin: 0; }
+.vt-cfx-seg button b.l { color: #35d07f; } .vt-cfx-seg button b.s { color: #ff6b5e; }
+.vt-cfx-nt { font-size: 10.5px; color: #8a93a0; }
+.vt-cfx-mods { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .vt-cfx-mods span { font: 600 10px ui-monospace, monospace; border: 1px solid #26303c; border-radius: 3px; padding: 1px 6px; color: #8a93a0; } .vt-cfx-mods .y { color: #35d07f; border-color: #35d07f55; } .vt-cfx-mods .n { color: #ff6b5e; border-color: #ff6b5e55; } .vt-cfx-mods .na { opacity: .5; }

@@ -420,20 +420,6 @@
   "fixture_id": "synthetic-v1"
  },
  {
-  "file": "phase-6/SPX_multibook_main_keylevels_desktop.png",
-  "commit": "835432b",
-  "timestamp": "2026-11-14T12:42:58-0500",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-6/SPX_multibook_main_keylevels_mobile.png",
-  "commit": "835432b",
-  "timestamp": "2026-11-14T12:43:01-0500",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
   "file": "phase-1/ALL_selector_main_desktop.png",
   "commit": "835432b",
   "timestamp": "2026-11-14T12:43:04-0500",
@@ -518,20 +504,6 @@
   "fixture_id": "synthetic-v1"
  },
  {
-  "file": "phase-12/pricing_analysis_desktop.png",
-  "commit": "835432b",
-  "timestamp": "2026-11-14T12:43:12-0500",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-12/pricing_analysis_mobile.png",
-  "commit": "835432b",
-  "timestamp": "2026-11-14T12:43:15-0500",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
   "file": "phase-8/NQ_family_sidebar_xbook_desktop.png",
   "commit": "835432b",
   "timestamp": "2026-11-14T12:43:23-0500",
@@ -598,6 +570,34 @@
   "file": "phase-7/NQ_family_pca2d_grouped_arrows_mobile.png",
   "commit": "835432b",
   "timestamp": "2026-11-14T12:43:45-0500",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-6/SPX_multibook_main_keylevels_desktop.png",
+  "commit": "ed27711",
+  "timestamp": "2026-11-14T13:37:02-0500",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-6/SPX_multibook_main_keylevels_mobile.png",
+  "commit": "ed27711",
+  "timestamp": "2026-11-14T13:37:05-0500",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-12/pricing_analysis_desktop.png",
+  "commit": "ed27711",
+  "timestamp": "2026-11-14T13:37:09-0500",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-12/pricing_analysis_mobile.png",
+  "commit": "ed27711",
+  "timestamp": "2026-11-14T13:37:11-0500",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  }

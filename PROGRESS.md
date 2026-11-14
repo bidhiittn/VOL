@@ -412,3 +412,10 @@ T2-5 hedging, T2-6 vol/risk, T2-7 multibook_v1, T2-8 scoped LLM layer, cross-boo
 - Three views: Trade (selected playbook), Payoff (outcome probabilities and expected R under the 50/30/20 scale-out), All levels (Entry / Stop / TP1 of all four playbooks). Horizon and playbook selectors; prices follow the selected ticker (own prices for an index/ETF, futures for a family).
 - Candles are labelled example data (no bar feed). The C++ chart-factors payload is still emitted but no longer drawn.
 - Tests: verify_chart / verify_forward / heatmap GIF removed; verify_cf_chart added.
+
+## Trade engine (entries derived from every model)
+- `web/js/trade_engine.js`: candidates from every level card (both horizons, every book in scope); stop = tight invalidation stop (2% of 1-sigma, min 2 ticks); TP1 must pay at least 1:10, TP2/TP3 the next structural targets.
+- Nine models vote on each candidate (level Greeks, intraday read, swing read, gamma flip, charm, distribution, PCA regime, cross-book, structural engine); entries with non-positive agreement or non-positive expected R are dropped; the best 4 by P(win) are drawn.
+- P(win) = min(P(touch), 1/(1+R) x (1 + 1.5 x agreement)). At 1:10 the baseline is ~9%, so P(win) stays low even with agreement; the chart says "No entry qualifies" when nothing passes.
+- Chart marks every position L (long, green) or S (short, red): badge on the entry line, side letter in labels, selector and tables.
+- Tests: verify_cf_chart rewritten for the engine.

@@ -147,5 +147,5 @@
     }
     const prev = () => window.onStrikeLens;
     window.addEventListener('DOMContentLoaded', () => { const p = prev(); window.onStrikeLens = pl => { if (p) p(pl); render(); }; if (window.VT_SCOPE) VT_SCOPE.onChange(() => render()); });
-    window.VT_PA = { render, state: S };
+    window.VT_PA = { render, state: S, read };
 })();

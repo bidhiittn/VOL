@@ -1,36 +1,29 @@
-// cf_chart.js - Chart Factors: a pure candlestick chart carrying the trade playbooks (Entry / Stop / TP1-TP3) from the Strike Lens.
+// cf_chart.js - Chart Factors: a pure candlestick chart carrying the best trade entries (Entry / Stop / TP1-TP3, each marked L = long or S = short) from the trade engine (trade_engine.js),
+// which derives them from every model in the terminal and keeps only the top few that meet the 1:10 minimum reward-to-risk.
 // No heatmap, no exposure colouring, no order-book layers. Candles are EXAMPLE data (cf_mock.js, anchored to the live spot); every price level
 // comes from the model's level cards via VT_LENS.playbooks(), already mapped into the chart's axis space (futures for a family, the book's own prices for an index / ETF).
 // Three views: Trade (candles + the selected playbook, shaded risk / reward zones), Payoff (outcome probabilities and expected R), All levels (every playbook on the candles).
 (function () {
     'use strict';
-    const S = { tab: 'trade', hz: 'intraday', sel: 0, vol: true, bars: null, barsKey: '', mouse: null, hit: [], dirty: true, pb: null, axis: null };
-    const C = { bg: '#0a0e13', grid: '#161d26', txt: '#8a93a0', up: '#35d07f', dn: '#ff6b5e', entry: '#5aa9ff', stop: '#ff6b5e', tp: '#35d07f', intra: '#5ad1e6', swing: '#b79cff', spot: '#e6edf3' };
+    const S = { tab: 'trade', sel: 0, vol: true, bars: null, barsKey: '', mouse: null, hit: [], dirty: true, pb: null, axis: null };
+    const C = { bg: '#0a0e13', grid: '#161d26', txt: '#8a93a0', up: '#35d07f', dn: '#ff6b5e', entry: '#5aa9ff', longc: '#35d07f', shortc: '#ff6b5e', stop: '#ff6b5e', tp: '#35d07f', intra: '#5ad1e6', swing: '#b79cff', spot: '#e6edf3' };
     const root = () => document.getElementById('vt-cf'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), nf = (v, tick) => v == null ? 'n/a' : v.toLocaleString('en-US', { minimumFractionDigits: tick && tick < 1 ? 2 : 0, maximumFractionDigits: tick && tick < 1 ? 2 : 0 });
     const hhmm = m => { m = Math.round(m); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-    const trades = () => (S.pb ? S.pb.trades : []), ofHz = h => trades().filter(t => t.hz === h), active = () => ofHz(S.hz)[S.sel] || ofHz(S.hz)[0] || null;
+    const trades = () => (S.pb ? S.pb.trades : []), active = () => trades()[S.sel] || trades()[0] || null, tag = t => t.side + t.rank, sideWord = t => t.dir > 0 ? 'LONG' : 'SHORT';
     const pc = v => v == null ? '–' : Math.round(v * 100) + '%', sg = (v, tick) => (v >= 0 ? '+' : '−') + nf(Math.abs(v), tick);
 
-    // ---- expected R of a playbook under the visible scale-out rule (50 / 30 / 20 %, stop -> entry after TP1) and the cards' P(hit); hit probabilities forced non-increasing
-    function payoff(t) {
-        const p = []; t.tps.forEach((x, i) => p.push(Math.min(i ? p[i - 1] : 1, x.p == null ? (i ? p[i - 1] * 0.7 : 0.4) : x.p)));
-        const r = t.tps.map(x => x.r), w = [0.5, 0.3, 0.2], realised = [], probs = [1 - p[0], p[0] - p[1], p[1] - p[2], p[2]];
-        realised.push(-1); realised.push(w[0] * r[0]); realised.push(w[0] * r[0] + w[1] * r[1]); realised.push(w[0] * r[0] + w[1] * r[1] + w[2] * r[2]);
-        const labels = ['Stopped out', 'TP1 only', 'TP2 only', 'TP3 hit'];
-        return { rows: labels.map((l, i) => ({ l, p: probs[i], r: realised[i] })), ev: realised.reduce((a, x, i) => a + x * probs[i], 0), p };
-    }
+    const payoff = t => VT_TRADES.payoff(t);
 
     // ---- DOM
     function build() {
         const r = root(); if (!r || r.dataset.built) return; r.dataset.built = '1';
-        r.innerHTML = '<div class="vt-cfx-bar"><span class="vt-cfx-seg" id="vt-cfx-tabs" role="tablist"></span><span class="vt-cfx-seg" id="vt-cfx-hz"></span><span class="vt-cfx-seg" id="vt-cfx-tr"></span>' +
-            '<label class="vt-cfx-vol"><input type="checkbox" id="vt-cfx-vol" checked> Volume</label><span class="vt-cfx-ex" title="Candles and volume are generated example data anchored to the live spot; every level is a real model output">example candles</span></div>' +
+        r.innerHTML = '<div class="vt-cfx-bar"><span class="vt-cfx-seg" id="vt-cfx-tabs" role="tablist"></span><span class="vt-cfx-seg" id="vt-cfx-tr"></span>' +
+            '<span id="vt-cfx-note" class="vt-cfx-nt"></span><label class="vt-cfx-vol"><input type="checkbox" id="vt-cfx-vol" checked> Volume</label><span class="vt-cfx-ex" title="Candles and volume are generated example data anchored to the live spot; every level is a real model output">example candles</span></div>' +
             '<div class="vt-cfx-main"><div class="vt-cfx-cw"><canvas id="vt-cfx-cv" role="img" aria-label="Candlestick chart with trade playbook levels"></canvas></div><aside class="vt-cfx-side" id="vt-cfx-side"></aside></div>' +
             '<div id="vt-cfx-empty" class="vt-lens-empty" hidden></div>';
         r.querySelector('#vt-cfx-vol').addEventListener('change', e => { S.vol = e.target.checked; S.dirty = true; });
         r.querySelector('#vt-cfx-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; ui(); } });
-        r.querySelector('#vt-cfx-hz').addEventListener('click', e => { const b = e.target.closest('[data-hz]'); if (b) { S.hz = b.dataset.hz; S.sel = 0; ui(); } });
         r.querySelector('#vt-cfx-tr').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { S.sel = +b.dataset.sel; ui(); } });
         const cv = r.querySelector('#vt-cfx-cv');
         cv.addEventListener('mousemove', e => { const b = cv.getBoundingClientRect(); S.mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; S.dirty = true; });
@@ -40,27 +33,27 @@
     }
     const seg = (items, cur, attr) => items.map(i => '<button type="button" class="' + (i.k === cur ? 'on' : '') + '" data-' + attr + '="' + i.k + '">' + i.l + '</button>').join('');
     function ui() {
-        const r = root(); if (!r) return; build(); const pb = S.pb, has = pb && pb.trades.length, T = ofHz(S.hz);
+        const r = root(); if (!r) return; build(); const pb = S.pb, T = trades(), has = T.length;
         r.querySelector('.vt-cfx-main').hidden = !has; const em = r.querySelector('#vt-cfx-empty'); em.hidden = !!has;
-        if (!has) em.textContent = pb ? 'No playbook: ' + (pb.intraday || pb.swinging || 'no structural strike for this selection') + '.' : 'Select an index, ETF or futures family with a Strike Lens to see playbooks.';
+        if (!has) em.innerHTML = pb ? '<b>No entry qualifies.</b> ' + pb.considered + ' candidate entries were scored across ' + pb.models.length + ' models; ' + pb.passRR + ' have a target at 1:' + pb.minRR + ' or better, and none of those has positive model agreement and positive expected R. Nothing is drawn rather than a low-quality trade.' : 'Select an index, ETF or futures family with a Strike Lens to see trade entries.';
         r.querySelector('#vt-cfx-tabs').innerHTML = seg([{ k: 'trade', l: 'Trade' }, { k: 'payoff', l: 'Payoff' }, { k: 'all', l: 'All levels' }], S.tab, 'tab');
-        r.querySelector('#vt-cfx-hz').innerHTML = seg([{ k: 'intraday', l: 'Intraday' }, { k: 'swinging', l: 'Swing' }], S.hz, 'hz');
-        const trs = r.querySelector('#vt-cfx-tr'); trs.hidden = S.tab === 'all'; trs.innerHTML = T.length ? seg(T.map((t, i) => ({ k: i, l: (t.dir > 0 ? '▲ ' : '▼ ') + nf(t.entry, pb.tick) })), S.sel, 'sel') : '<span class="vt-cfx-none">no playbook for this horizon</span>';
-        r.querySelector('#vt-cfx-hz').hidden = S.tab === 'all'; side(); S.dirty = true;
+        const trs = r.querySelector('#vt-cfx-tr'); trs.hidden = S.tab === 'all'; trs.innerHTML = T.map((t, i) => ({ k: i, l: '<b class="' + (t.dir > 0 ? 'l' : 's') + '">' + t.side + '</b> #' + t.rank + ' ' + nf(t.entry, pb.tick) + ' · ' + pc(t.pwin) })).map(x => '<button type="button" class="' + (x.k === S.sel ? 'on' : '') + '" data-sel="' + x.k + '">' + x.l + '</button>').join('');
+        const note = r.querySelector('#vt-cfx-note'); note.textContent = pb ? 'Top ' + T.length + ' of ' + pb.passRR + ' entries at 1:' + pb.minRR + '+ (' + pb.considered + ' scored) · ranked by P(win)' : ''; side(); S.dirty = true;
     }
     function side() {
         const el = document.getElementById('vt-cfx-side'), t = active(), tk = S.pb && S.pb.tick; if (!el) return;
-        if (S.tab === 'all') { el.innerHTML = '<div class="vt-cfx-h">All playbooks</div><table class="vt-cfx-t"><thead><tr><th></th><th>Entry</th><th>Stop</th><th>TP1</th><th>EV</th></tr></thead><tbody>' +
-            trades().map(x => '<tr><th><i style="background:' + (x.hz === 'intraday' ? C.intra : C.swing) + '"></i>' + (x.hz === 'intraday' ? 'I' : 'S') + (x.i + 1) + ' ' + (x.dir > 0 ? '▲' : '▼') + '</th><td class="n">' + nf(x.entry, tk) + '</td><td class="n neg">' + nf(x.stop, tk) + '</td><td class="n pos">' + nf(x.tps[0].px, tk) + '</td><td class="n">' + sg(payoff(x).ev, 0.01) + 'R</td></tr>').join('') + '</tbody></table><div class="vt-cfx-note">I = intraday, S = swing. EV = expected R from the scale-out rule and each card\'s P(hit).</div>'; return; }
+        if (S.tab === 'all') { el.innerHTML = '<div class="vt-cfx-h">Selected entries</div><table class="vt-cfx-t"><thead><tr><th></th><th class="n">Entry</th><th class="n">Stop</th><th class="n">TP1</th><th class="n">R</th><th class="n">P(win)</th></tr></thead><tbody>' +
+            trades().map(x => '<tr><th><span class="vt-sd ' + (x.dir > 0 ? 'l' : 's') + '">' + x.side + '</span>#' + x.rank + '</th><td class="n">' + nf(x.entry, tk) + '</td><td class="n neg">' + nf(x.stop, tk) + '</td><td class="n pos">' + nf(x.tps[0].px, tk) + '</td><td class="n">' + x.rr.toFixed(0) + 'R</td><td class="n">' + pc(x.pwin) + '</td></tr>').join('') + '</tbody></table><div class="vt-cfx-note">L = long, S = short. Every entry has TP1 at 1:' + S.pb.minRR + ' or better and positive expected R.</div>'; return; }
         if (!t) { el.innerHTML = ''; return; }
-        const po = payoff(t), risk = Math.abs(t.entry - t.stop), row = (lab, cls, px, r, p, take) => '<tr class="' + cls + '"><th>' + lab + '</th><td class="n">' + nf(px, tk) + '</td><td class="n ' + (cls === 'stop' ? 'neg' : cls === 'tp' ? 'pos' : '') + '">' + (cls === 'ent' ? '–' : sg(px - t.entry, tk)) + '</td><td class="n">' + r + '</td><td class="n">' + pc(p) + '</td><td class="tk">' + take + '</td></tr>';
-        const greeks = [...new Set(t.votes.filter(v => v.v > 0).map(v => v.greek))];
-        el.innerHTML = '<div class="vt-cfx-h"><span class="dir ' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? '▲ LONG' : '▼ SHORT') + '</span><b>' + esc(t.approach) + '</b><span class="vd">' + esc(t.verdict) + (t.contested ? ' (contested)' : '') + '</span></div>' +
+        const po = payoff(t), row = (lab, cls, px, r, p, take) => '<tr class="' + cls + '"><th>' + lab + '</th><td class="n">' + nf(px, tk) + '</td><td class="n ' + (cls === 'stop' ? 'neg' : cls === 'tp' ? 'pos' : '') + '">' + (cls === 'ent' ? '–' : sg(px - t.entry, tk)) + '</td><td class="n">' + r + '</td><td class="n">' + pc(p) + '</td><td class="tk">' + take + '</td></tr>';
+        const side = t.dir > 0 ? 'l' : 's', ag = t.models.filter(m => m[1] === 1).length, tot = t.models.filter(m => m[1] != null).length;
+        el.innerHTML = '<div class="vt-cfx-h"><span class="vt-sd big ' + side + '">' + t.side + '</span><b>' + sideWord(t) + ' #' + t.rank + '</b><span class="vd">' + esc(t.approach) + '</span></div>' +
             '<div class="vt-cfx-trig">' + esc(t.trig) + '</div>' +
-            '<table class="vt-cfx-t"><thead><tr><th></th><th class="n">Level</th><th class="n">Δ pts</th><th class="n">R</th><th class="n">P(hit)</th><th>Take</th></tr></thead><tbody>' + row('Entry', 'ent', t.entry, '–', null, 'at trigger') + row('Stop', 'stop', t.stop, '−1.0R', null, 'exit all') +
-            t.tps.map((x, i) => row('TP' + (i + 1) + (x.ext ? ' <i title="no further structural strike; extended from the entry-to-TP1 distance">ext</i>' : ''), 'tp', x.px, x.r.toFixed(1) + 'R', x.p, x.take + (i === 0 ? ' · stop → entry' : ''))).join('') + '</tbody></table>' +
-            '<div class="vt-cfx-kv"><span><i>Risk</i><b class="n">' + nf(risk, tk) + ' pts</b></span><span><i>Expected R</i><b class="n ' + (po.ev >= 0 ? 'pos' : 'neg') + '">' + sg(po.ev, 0.01) + 'R</b></span><span><i>P(touch level)</i><b class="n">' + pc(t.p_touch) + '</b></span><span><i>Distance</i><b class="n">' + sg(t.pts, tk) + ' pts · ' + (t.dist_pct >= 0 ? '+' : '−') + Math.abs(t.dist_pct).toFixed(2) + '%</b></span><span><i>Gamma share</i><b class="n">' + pc(t.gamma_share) + '</b></span><span><i>Hold</i><b>' + esc(t.hold) + '</b></span></div>' +
-            '<div class="vt-cfx-sub">Fed by <b>' + esc(greeks.length ? greeks.join(' + ') : 'Gamma') + '</b> · valid until <b>' + esc(t.valid_until) + '</b></div>' +
+            '<table class="vt-cfx-t"><thead><tr><th></th><th class="n">Level</th><th class="n">Δ pts</th><th class="n">R</th><th class="n">P(hit)</th><th>Take</th></tr></thead><tbody>' + row(t.side + ' Entry', 'ent', t.entry, '–', null, 'at trigger') + row(t.side + ' Stop', 'stop', t.stop, '−1.0R', null, 'exit all') +
+            t.tps.map((x, i) => row('TP' + (i + 1) + (x.ext ? ' <i title="no further structural level; extended from the entry-to-TP1 distance">ext</i>' : ''), 'tp', x.px, x.r.toFixed(1) + 'R', x.p, x.take + (i === 0 ? ' · stop → entry' : ''))).join('') + '</tbody></table>' +
+            '<div class="vt-cfx-kv"><span><i>P(win)</i><b class="n">' + pc(t.pwin) + '</b></span><span><i>Expected R</i><b class="n ' + (po.ev >= 0 ? 'pos' : 'neg') + '">' + sg(po.ev, 0.01) + 'R</b></span><span><i>Risk : reward</i><b class="n">1 : ' + t.rr.toFixed(0) + '</b></span><span><i>Risk</i><b class="n">' + nf(t.risk, tk) + ' pts</b></span><span><i>Models agree</i><b class="n">' + ag + ' / ' + tot + '</b></span><span><i>Level</i><b>' + esc(t.strikeLabel) + ' · ' + esc(t.verdict) + '</b></span></div>' +
+            '<div class="vt-cfx-mods">' + t.models.map(m => '<span class="' + (m[1] == null ? 'na' : m[1] > 0 ? 'y' : m[1] < 0 ? 'n' : 'z') + '" title="' + (m[1] == null ? 'not available' : m[1] > 0 ? 'agrees' : m[1] < 0 ? 'disagrees' : 'neutral') + '">' + (m[1] == null ? '–' : m[1] > 0 ? '✓' : m[1] < 0 ? '✗' : '·') + ' ' + esc(m[0]) + '</span>').join('') + '</div>' +
+            '<div class="vt-cfx-sub">Valid until <b>' + esc(t.valid_until) + '</b> · hold <b>' + esc(t.hold) + '</b></div>' +
             '<div class="vt-cfx-sub"><i>Invalidated by</i><ul>' + t.invalidation.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div class="vt-cfx-why">' + esc(t.why) + '</div>';
     }
 
@@ -78,8 +71,8 @@
         if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
         const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
         const AX = 68, TH = 20, VH = S.vol ? 46 : 0, x0 = 6, x1 = W - AX, plotB = H - TH - VH - (VH ? 6 : 0), y0 = 8, ph = plotB - y0;
-        const all = S.tab === 'all', shown = all ? trades() : [active()].filter(Boolean), others = !all ? ofHz(S.hz).filter(t => t !== shown[0]) : [];
-        const px = []; shown.forEach(t => { px.push(t.entry, t.stop, ...t.tps.map(x => x.px)); }); bars.forEach(b => px.push(b.h, b.l));
+        const all = S.tab === 'all', shown = all ? trades() : [active()].filter(Boolean);
+        const px = []; shown.forEach(t => { px.push(t.entry, t.stop, t.tps[0].px, t.tps[all ? 0 : 1].px); }); bars.forEach(b => px.push(b.h, b.l));
         let lo = Math.min(...px), hi = Math.max(...px), pad = (hi - lo) * 0.06; lo -= pad; hi += pad; const ty = v => y0 + (hi - v) / (hi - lo) * ph;
         const nB = bars.length, barsW = (x1 - x0) * 0.66, step = barsW / nB, tx = i => x0 + (i + 0.5) * step;
         // grid + price axis
@@ -91,7 +84,7 @@
         // risk / reward zones for the selected playbook (Trade / Payoff tabs): behind the candles, spanning the projection area
         const zx = tx(nB - 1) + step, zw = x1 - zx; const lines = [];
         if (!all && shown[0]) { const t = shown[0], ye = ty(t.entry), ys = ty(t.stop), y3 = ty(t.tps[2].px);
-            g.fillStyle = 'rgba(255,107,94,.13)'; g.fillRect(zx, Math.min(ye, ys), zw, Math.abs(ys - ye)); [[0, 0.07], [1, 0.07], [2, 0.07]].forEach(([i, a]) => { const ya = i ? ty(t.tps[i - 1].px) : ye, yb = ty(t.tps[i].px); g.fillStyle = 'rgba(53,208,127,' + (a + 0.02 * (3 - i)) + ')'; g.fillRect(zx, Math.min(ya, yb), zw, Math.abs(yb - ya)); }); }
+            g.fillStyle = 'rgba(255,107,94,.13)'; g.fillRect(zx, Math.min(ye, ys), zw, Math.abs(ys - ye)); [[0, 0.07], [1, 0.07], [2, 0.07]].forEach(([i, a]) => { const cy = v => clamp(v, y0, plotB), ya = cy(i ? ty(t.tps[i - 1].px) : ye), yb = cy(ty(t.tps[i].px)); g.fillStyle = 'rgba(53,208,127,' + (a + 0.02 * (3 - i)) + ')'; g.fillRect(zx, Math.min(ya, yb), zw, Math.abs(yb - ya)); }); }
         // volume strip
         if (VH) { const mv = Math.max(...bars.map(b => b.v)); bars.forEach((b, i) => { const h = b.v / mv * VH; g.fillStyle = b.c >= b.o ? 'rgba(53,208,127,.35)' : 'rgba(255,107,94,.35)'; g.fillRect(tx(i) - step * 0.35, H - TH - h, step * 0.7, h); }); }
         // candles
@@ -101,10 +94,11 @@
         g.fillStyle = C.spot; g.fillRect(x1, ysp - 8, AX - 2, 16); g.fillStyle = '#0a0e13'; g.textAlign = 'left'; g.font = '700 10px ui-monospace, monospace'; g.fillText(nf(S.pb.spot, tk), x1 + 5, ysp);
         // playbook lines + labels
         const add = (t, lab, v, col, dim, extra) => lines.push({ t, lab, v, y: ty(v), col, dim, extra });
-        shown.forEach(t => { const col = all ? (t.hz === 'intraday' ? C.intra : C.swing) : null, tag = all ? (t.hz === 'intraday' ? 'I' : 'S') + (t.i + 1) + ' ' : '';
-            add(t, tag + 'Entry', t.entry, col || C.entry, false, t.dir > 0 ? '▲' : '▼'); add(t, tag + 'Stop', t.stop, C.stop, false, '−1R'); t.tps.forEach((x, i) => { if (!all || i === 0) add(t, tag + 'TP' + (i + 1), x.px, C.tp, false, x.r.toFixed(1) + 'R · ' + pc(x.p)); }); });   // all-levels view: Entry / Stop / TP1 per playbook (full ladders in the Trade view)
-        others.forEach(t => { [['alt Entry', t.entry, C.entry], ['alt Stop', t.stop, C.stop], ['alt TP1', t.tps[0].px, C.tp]].forEach(q => { if (q[1] > lo && q[1] < hi) add(t, q[0], q[1], q[2], true, ''); }); });
+        shown.forEach(t => { const tg = tag(t) + ' ', ent = t.dir > 0 ? C.longc : C.shortc;
+            add(t, tg + sideWord(t) + ' Entry', t.entry, ent, false, ''); add(t, tg + 'Stop', t.stop, C.stop, false, '−1R'); t.tps.forEach((x, i) => { if ((!all || i === 0) && x.px > lo && x.px < hi) add(t, tg + 'TP' + (i + 1), x.px, C.tp, false, x.r.toFixed(0) + 'R · ' + pc(x.p)); }); });   // all-levels view: Entry / Stop / TP1 per entry (full ladders in the Trade view)
         lines.forEach(l => { g.globalAlpha = l.dim ? 0.35 : 1; g.strokeStyle = l.col; g.lineWidth = l.lab.endsWith('Entry') ? 1.6 : 1.2; g.setLineDash(l.lab.endsWith('Entry') ? [] : [6, 3]); g.beginPath(); g.moveTo(all ? x0 : zx - step * 2, l.y); g.lineTo(x1, l.y); g.stroke(); }); g.setLineDash([]); g.lineWidth = 1; g.globalAlpha = 1;
+        // L / S badge at the start of every entry line: green L = long, red S = short
+        shown.forEach((t, k) => { const bx = all ? x0 + 16 + k * 26 : zx - 16, by = ty(t.entry), col = t.dir > 0 ? C.longc : C.shortc; g.fillStyle = col; g.beginPath(); g.arc(bx, by, 10, 0, 6.2832); g.fill(); g.strokeStyle = '#0a0e13'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; g.fillStyle = '#0a0e13'; g.font = '800 12px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.side, bx, by + 0.5); });
         // label chips on the right of the projection area, de-collided
         const lab = lines.filter(l => !l.dim).sort((a, b) => a.y - b.y); let prev = -1e9; lab.forEach(l => { l.ly = Math.max(l.y, prev + 15); prev = l.ly; });
         S.hit = lab.map(l => ({ y: l.ly, l })); g.font = '10px ui-monospace, monospace'; g.textBaseline = 'middle';
@@ -134,8 +128,8 @@
     function loop() { if (S.dirty) { S.dirty = false; try { draw(); } catch (e) { console.error(e); } } requestAnimationFrame(loop); }
 
     // ---- data intake
-    function refresh() { const L = window.VT_LENS; S.pb = L && L.lens && L.picked ? L.playbooks() : null; const T = ofHz(S.hz); if (S.sel >= T.length) S.sel = 0; if (!ofHz(S.hz).length && trades().length) { S.hz = trades()[0].hz; S.sel = 0; } ui(); }
+    function refresh() { S.pb = window.VT_TRADES ? VT_TRADES.compute() : null; if (S.sel >= trades().length) S.sel = 0; ui(); }
     window.onChartFactors = () => { /* the model's heat-field payload is no longer drawn; the chart reads the playbooks from the Strike Lens */ };
-    window.VT_CF = { state: S, draw: () => { S.dirty = true; draw(); }, trades, payoff, active };
+    window.VT_CF = { state: S, draw: () => { S.dirty = true; draw(); }, trades, payoff, active, refresh };
     window.addEventListener('DOMContentLoaded', () => { build(); const L = window.VT_LENS; if (L) L.listeners.push(refresh); if (window.VT_SCOPE) VT_SCOPE.onChange(() => { S.barsKey = ''; S.sel = 0; }); refresh(); requestAnimationFrame(loop); });
 })();

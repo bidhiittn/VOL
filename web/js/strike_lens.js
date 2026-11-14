@@ -105,28 +105,6 @@
         } else { key = 'fade'; name = 'Fade first touch only if momentum is exhausted'; trig = 'Fade ' + lvl + ' only after two failed pushes; otherwise stand aside'; why = 'Weak gamma at ' + lvl + ' (' + Math.round((c.gamma_share || 0) * 100) + '% share): little hedging force either way.'; }
         return { key, name, trig, why };
     };
-    // ---- Playbook: Entry / Stop / TP1-TP3 ladder. TP1 = the core's target; TP2 / TP3 = the next structural strikes of this horizon beyond TP1 in the trade direction
-    //      (fallback: 1.5x / 2x the entry-to-TP1 distance, marked "ext"). R = reward / risk to the stop; the scale-out split is a fixed, visible rule (50 / 30 / 20 %).
-    function ladder(c, H) {
-        const pb = c.pb, e = pb.entry_px, st = pb.stop_px, t1 = pb.target_px; if (e == null || st == null || t1 == null) return null;
-        const dir = t1 >= e ? 1 : -1, risk = Math.abs(e - st) || 1e-9, d1 = Math.abs(t1 - e);
-        const beyond = (H.cards || []).filter(o => o !== c && dir * (o.strike - t1) > 1e-9 && o.verdict !== 'Weak').sort((a, b) => dir * (a.strike - b.strike));
-        const mk = (px, o, ext, take) => ({ px, r: Math.abs(px - e) / risk, p: o ? o.p_touch : null, ext, take });
-        const t2 = beyond[0] ? mk(beyond[0].strike, beyond[0], false, '30%') : mk(e + dir * 1.5 * d1, null, true, '30%');
-        const t3 = beyond[1] ? mk(beyond[1].strike, beyond[1], false, '20%') : mk(Math.max(dir * (t2.px - e) + 0.5 * d1, 2 * d1) * dir + e, null, true, '20%');
-        return { dir, e, st, tps: [{ px: t1, r: Math.abs(t1 - e) / risk, p: pb.p_target, ext: false, take: '50%' }, t2, t3] };
-    }
-    // ---- Trade playbooks for the chart: the picked book's top 2 level cards per horizon as Entry / Stop / TP1-TP3 ladders, every price mapped into the chart's axis space.
-    L.playbooks = () => {
-        if (!L.lens || !L.picked) return null; const id = [...L.picked].find(i => { const b = book(i); return b && b.insight; }); if (!id) return null;
-        const I = book(id).insight, ax = v => axisPx(id, v), out = { id, spot: ax(I.spot), tick: famMode() ? L.lens.tick : 0.01, trades: [] };
-        for (const hz of ['intraday', 'swinging']) { const H = I[hz]; if (!H || !H.ok) { out[hz] = H ? H.reason : 'unavailable'; continue; }
-            H.cards.slice(0, 2).forEach((c, i) => { const lg = ladder(c, H); if (!lg || ax(c.strike) == null) return;
-                const nx = H.cards.filter(o => o !== c && (c.strike > I.spot ? o.strike > c.strike : o.strike < c.strike)).sort((a, b) => Math.abs(a.strike - c.strike) - Math.abs(b.strike - c.strike))[0], ap = L.approach(c, hz, H.net_gamma, I.spot, nx && nx.strike);
-                out.trades.push({ hz, i, key: hz + i, dir: lg.dir, strike: ax(c.strike), strikeLabel: strikeLabel(id, c.strike), verdict: c.verdict, contested: !!c.contested, p_touch: c.p_touch, dist_pct: c.dist_pct, pts: ax(c.strike) - out.spot, gamma_share: c.gamma_share, valid_until: c.valid_until, invalidation: c.invalidation || [], votes: c.votes || [], hold: String(c.pb.hold || '').replace(/^hold\s+/i, ''),
-                    approach: ap.name, trig: ap.trig, why: ap.why, entry: ax(lg.e), stop: ax(lg.st), tps: lg.tps.map(t => ({ px: ax(t.px), r: t.r, p: t.p, ext: t.ext, take: t.take })), netG: H.net_gamma, em_pct: H.em_pct, speed: c.pb.speed, potential: c.pb.potential, style: c.pb.style, entryTxt: c.pb.entry, stopTxt: c.pb.stop, targetTxt: c.pb.target, edge: c.pb.edge || [] }); }); }
-        return out;
-    };
     L.strikeLabel = strikeLabel;
     // ---- strike lens = index/ETF -> futures conversion list. Entries persist (storage) until the USER removes them; the futures level is recomputed on every refresh.
     let _cid = 0, CK = 'vt_lens_conv'; L.conv = [];
