@@ -37,24 +37,25 @@
         r.querySelector('.vt-cfx-main').hidden = !has; const em = r.querySelector('#vt-cfx-empty'); em.hidden = !!has;
         if (!has) em.innerHTML = pb ? '<b>No entry qualifies.</b> ' + pb.considered + ' candidate entries were scored across ' + pb.models.length + ' models; ' + pb.passRR + ' have a target at 1:' + pb.minRR + ' or better, and none of those has positive model agreement and positive expected R. Nothing is drawn rather than a low-quality trade.' : 'Select an index, ETF or futures family with a Strike Lens to see trade entries.';
         r.querySelector('#vt-cfx-tabs').innerHTML = seg([{ k: 'trade', l: 'Trade' }, { k: 'payoff', l: 'Payoff' }, { k: 'all', l: 'All levels' }], S.tab, 'tab');
-        const trs = r.querySelector('#vt-cfx-tr'); trs.hidden = S.tab === 'all'; trs.innerHTML = T.map((t, i) => ({ k: i, l: '<b class="' + (t.dir > 0 ? 'l' : 's') + '">' + t.side + '</b> #' + t.rank + ' ' + nf(t.entry, pb.tick) + ' · ' + pc(t.pwin) })).map(x => '<button type="button" class="' + (x.k === S.sel ? 'on' : '') + '" data-sel="' + x.k + '">' + x.l + '</button>').join('');
+        const trs = r.querySelector('#vt-cfx-tr'); trs.hidden = S.tab === 'all'; trs.innerHTML = T.map((t, i) => ({ k: i, l: '<b class="' + (t.dir > 0 ? 'l' : 's') + '">' + t.side + '</b> #' + t.rank + ' <span>' + nf(t.entry, pb.tick) + '</span> <em>' + pc(t.pwin) + '</em>' })).map(x => '<button type="button" class="' + (x.k === S.sel ? 'on' : '') + '" data-sel="' + x.k + '">' + x.l + '</button>').join('');
         const note = r.querySelector('#vt-cfx-note'); note.textContent = pb ? 'Top ' + T.length + ' of ' + pb.passRR + ' entries at 1:' + pb.minRR + '+ (' + pb.considered + ' scored) · ranked by P(win)' : ''; side(); S.dirty = true;
     }
     function side() {
         const el = document.getElementById('vt-cfx-side'), t = active(), tk = S.pb && S.pb.tick; if (!el) return;
-        if (S.tab === 'all') { el.innerHTML = '<div class="vt-cfx-h">Selected entries</div><table class="vt-cfx-t"><thead><tr><th></th><th class="n">Entry</th><th class="n">Stop</th><th class="n">TP1</th><th class="n">R</th><th class="n">P(win)</th></tr></thead><tbody>' +
-            trades().map(x => '<tr><th><span class="vt-sd ' + (x.dir > 0 ? 'l' : 's') + '">' + x.side + '</span>#' + x.rank + '</th><td class="n">' + nf(x.entry, tk) + '</td><td class="n neg">' + nf(x.stop, tk) + '</td><td class="n pos">' + nf(x.tps[0].px, tk) + '</td><td class="n">' + x.rr.toFixed(0) + 'R</td><td class="n">' + pc(x.pwin) + '</td></tr>').join('') + '</tbody></table><div class="vt-cfx-note">L = long, S = short. Every entry has TP1 at 1:' + S.pb.minRR + ' or better and positive expected R.</div>'; return; }
+        if (S.tab === 'all') { el.innerHTML = '<div class="vt-cfx-h2">Selected entries</div>' + trades().map(x => '<div class="vt-cfx-card ' + (x.dir > 0 ? 'l' : 's') + '"><div class="r1"><span class="vt-sd ' + (x.dir > 0 ? 'l' : 's') + '">' + x.side + '</span><b>' + sideWord(x) + ' #' + x.rank + '</b><em>' + pc(x.pwin) + ' P(win)</em></div>' +
+            '<div class="r2"><span><i>Entry</i>' + nf(x.entry, tk) + '</span><span><i>Stop</i><u class="neg">' + nf(x.stop, tk) + '</u></span><span><i>TP1</i><u class="pos">' + nf(x.tps[0].px, tk) + '</u></span><span><i>R</i>' + x.rr.toFixed(0) + 'R</span></div></div>').join('') +
+            '<div class="vt-cfx-note">L = long, S = short. Every entry has TP1 at 1:' + S.pb.minRR + ' or better and positive expected R.</div>'; return; }
         if (!t) { el.innerHTML = ''; return; }
         const po = payoff(t), row = (lab, cls, px, r, p, take) => '<tr class="' + cls + '"><th>' + lab + '</th><td class="n">' + nf(px, tk) + '</td><td class="n ' + (cls === 'stop' ? 'neg' : cls === 'tp' ? 'pos' : '') + '">' + (cls === 'ent' ? '–' : sg(px - t.entry, tk)) + '</td><td class="n">' + r + '</td><td class="n">' + pc(p) + '</td><td class="tk">' + take + '</td></tr>';
         const side = t.dir > 0 ? 'l' : 's', ag = t.models.filter(m => m[1] === 1).length, tot = t.models.filter(m => m[1] != null).length;
-        el.innerHTML = '<div class="vt-cfx-h"><span class="vt-sd big ' + side + '">' + t.side + '</span><b>' + sideWord(t) + ' #' + t.rank + '</b><span class="vd">' + esc(t.approach) + '</span></div>' +
+        el.innerHTML = '<div class="vt-cfx-hd ' + side + '"><span class="vt-sd big ' + side + '">' + t.side + '</span><div><b>' + sideWord(t) + ' #' + t.rank + '</b><span class="vd">' + esc(t.approach) + '</span></div><em>' + esc(t.strikeLabel) + ' · ' + esc(t.verdict) + '</em></div>' +
+            '<div class="vt-cfx-kv"><span><i>P(win)</i><b class="n">' + pc(t.pwin) + '</b></span><span><i>Expected R</i><b class="n ' + (po.ev >= 0 ? 'pos' : 'neg') + '">' + sg(po.ev, 0.01) + 'R</b></span><span><i>Risk : reward</i><b class="n">1 : ' + t.rr.toFixed(0) + '</b></span></div>' +
             '<div class="vt-cfx-trig">' + esc(t.trig) + '</div>' +
-            '<table class="vt-cfx-t"><thead><tr><th></th><th class="n">Level</th><th class="n">Δ pts</th><th class="n">R</th><th class="n">P(hit)</th><th>Take</th></tr></thead><tbody>' + row(t.side + ' Entry', 'ent', t.entry, '–', null, 'at trigger') + row(t.side + ' Stop', 'stop', t.stop, '−1.0R', null, 'exit all') +
+            '<table class="vt-cfx-t"><thead><tr><th></th><th class="n">Level</th><th class="n">Δ pts</th><th class="n">R</th><th class="n">P(hit)</th><th>Take</th></tr></thead><tbody>' + row('Entry', 'ent', t.entry, '–', null, 'at trigger') + row('Stop', 'stop', t.stop, '−1.0R', null, 'exit all') +
             t.tps.map((x, i) => row('TP' + (i + 1) + (x.ext ? ' <i title="no further structural level; extended from the entry-to-TP1 distance">ext</i>' : ''), 'tp', x.px, x.r.toFixed(1) + 'R', x.p, x.take + (i === 0 ? ' · stop → entry' : ''))).join('') + '</tbody></table>' +
-            '<div class="vt-cfx-kv"><span><i>P(win)</i><b class="n">' + pc(t.pwin) + '</b></span><span><i>Expected R</i><b class="n ' + (po.ev >= 0 ? 'pos' : 'neg') + '">' + sg(po.ev, 0.01) + 'R</b></span><span><i>Risk : reward</i><b class="n">1 : ' + t.rr.toFixed(0) + '</b></span><span><i>Risk</i><b class="n">' + nf(t.risk, tk) + ' pts</b></span><span><i>Models agree</i><b class="n">' + ag + ' / ' + tot + '</b></span><span><i>Level</i><b>' + esc(t.strikeLabel) + ' · ' + esc(t.verdict) + '</b></span></div>' +
-            '<div class="vt-cfx-mods">' + t.models.map(m => '<span class="' + (m[1] == null ? 'na' : m[1] > 0 ? 'y' : m[1] < 0 ? 'n' : 'z') + '" title="' + (m[1] == null ? 'not available' : m[1] > 0 ? 'agrees' : m[1] < 0 ? 'disagrees' : 'neutral') + '">' + (m[1] == null ? '–' : m[1] > 0 ? '✓' : m[1] < 0 ? '✗' : '·') + ' ' + esc(m[0]) + '</span>').join('') + '</div>' +
-            '<div class="vt-cfx-sub">Valid until <b>' + esc(t.valid_until) + '</b> · hold <b>' + esc(t.hold) + '</b></div>' +
-            '<div class="vt-cfx-sub"><i>Invalidated by</i><ul>' + t.invalidation.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div class="vt-cfx-why">' + esc(t.why) + '</div>';
+            '<div class="vt-cfx-h2">Models agree <b>' + ag + ' / ' + tot + '</b></div><div class="vt-cfx-mods">' + t.models.map(m => '<span class="' + (m[1] == null ? 'na' : m[1] > 0 ? 'y' : m[1] < 0 ? 'n' : 'z') + '" title="' + (m[1] == null ? 'not available' : m[1] > 0 ? 'agrees' : m[1] < 0 ? 'disagrees' : 'neutral') + '">' + (m[1] == null ? '–' : m[1] > 0 ? '✓' : m[1] < 0 ? '✗' : '·') + ' ' + esc(m[0]) + '</span>').join('') + '</div>' +
+            '<div class="vt-cfx-sub">Risk <b>' + nf(t.risk, tk) + ' pts</b> · valid until <b>' + esc(t.valid_until) + '</b> · hold <b>' + esc(t.hold) + '</b></div>' +
+            '<details class="vt-cfx-dt"><summary>Invalidated by</summary><ul>' + t.invalidation.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details><details class="vt-cfx-dt"><summary>Why this entry</summary><div class="vt-cfx-why">' + esc(t.why) + '</div></details>';
     }
 
     // ---- data: example candles anchored to the live axis spot; re-generated only when the spot / scope changes
@@ -74,17 +75,18 @@
         const all = S.tab === 'all', shown = all ? trades() : [active()].filter(Boolean);
         const px = []; shown.forEach(t => { px.push(t.entry, t.stop, t.tps[0].px, t.tps[all ? 0 : 1].px); }); bars.forEach(b => px.push(b.h, b.l));
         let lo = Math.min(...px), hi = Math.max(...px), pad = (hi - lo) * 0.06; lo -= pad; hi += pad; const ty = v => y0 + (hi - v) / (hi - lo) * ph;
-        const nB = bars.length, barsW = (x1 - x0) * 0.66, step = barsW / nB, tx = i => x0 + (i + 0.5) * step;
+        const nB = bars.length, barsW = (x1 - x0) * (all ? 0.5 : 0.66), step = barsW / nB, tx = i => x0 + (i + 0.5) * step;
         // grid + price axis
         const rawStep = (hi - lo) / 7, e = Math.pow(10, Math.floor(Math.log10(rawStep))), m = rawStep / e, gs = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e;
         g.font = '10px ui-monospace, monospace'; g.textBaseline = 'middle'; g.lineWidth = 1;
         for (let v = Math.ceil(lo / gs) * gs; v < hi; v += gs) { const y = Math.round(ty(v)) + 0.5; g.strokeStyle = C.grid; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillStyle = C.txt; g.textAlign = 'left'; g.fillText(nf(v, gs < 1 ? 0.01 : 1), x1 + 6, y); }
         // time axis
         g.textAlign = 'center'; g.fillStyle = C.txt; for (let i = 0; i < nB; i += Math.ceil(nB / 7)) g.fillText(hhmm(bars[i].t), tx(i), H - TH / 2 + 2);
-        // risk / reward zones for the selected playbook (Trade / Payoff tabs): behind the candles, spanning the projection area
+        // risk / reward zones for the selected entry (Trade / Payoff): soft gradient bands behind the candles, spanning the projection area
         const zx = tx(nB - 1) + step, zw = x1 - zx; const lines = [];
-        if (!all && shown[0]) { const t = shown[0], ye = ty(t.entry), ys = ty(t.stop), y3 = ty(t.tps[2].px);
-            g.fillStyle = 'rgba(255,107,94,.13)'; g.fillRect(zx, Math.min(ye, ys), zw, Math.abs(ys - ye)); [[0, 0.07], [1, 0.07], [2, 0.07]].forEach(([i, a]) => { const cy = v => clamp(v, y0, plotB), ya = cy(i ? ty(t.tps[i - 1].px) : ye), yb = cy(ty(t.tps[i].px)); g.fillStyle = 'rgba(53,208,127,' + (a + 0.02 * (3 - i)) + ')'; g.fillRect(zx, Math.min(ya, yb), zw, Math.abs(yb - ya)); }); }
+        const band = (ya, yb, rgb, a) => { const gr = g.createLinearGradient(zx, 0, x1, 0); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',' + a * 0.25 + ')'); g.fillStyle = gr; g.fillRect(zx, Math.min(ya, yb), zw, Math.abs(yb - ya)); };
+        if (!all && shown[0]) { const t = shown[0], ye = ty(t.entry), ys = ty(t.stop), cy = v => clamp(v, y0, plotB); band(ye, ys, '255,107,94', 0.28); [0, 1, 2].forEach(i => band(cy(i ? ty(t.tps[i - 1].px) : ye), cy(ty(t.tps[i].px)), '53,208,127', 0.18 - 0.04 * i)); }
+        if (all) { for (let k = 1; k < shown.length; k++) { const bx = zx + zw * k / shown.length; g.strokeStyle = 'rgba(138,147,160,.12)'; g.beginPath(); g.moveTo(bx + 0.5, y0); g.lineTo(bx + 0.5, plotB); g.stroke(); } }
         // volume strip
         if (VH) { const mv = Math.max(...bars.map(b => b.v)); bars.forEach((b, i) => { const h = b.v / mv * VH; g.fillStyle = b.c >= b.o ? 'rgba(53,208,127,.35)' : 'rgba(255,107,94,.35)'; g.fillRect(tx(i) - step * 0.35, H - TH - h, step * 0.7, h); }); }
         // candles
@@ -92,20 +94,36 @@
         // spot line
         const ysp = ty(S.pb.spot); g.strokeStyle = C.spot; g.globalAlpha = 0.55; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x0, ysp); g.lineTo(x1, ysp); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
         g.fillStyle = C.spot; g.fillRect(x1, ysp - 8, AX - 2, 16); g.fillStyle = '#0a0e13'; g.textAlign = 'left'; g.font = '700 10px ui-monospace, monospace'; g.fillText(nf(S.pb.spot, tk), x1 + 5, ysp);
-        // playbook lines + labels
-        const add = (t, lab, v, col, dim, extra) => lines.push({ t, lab, v, y: ty(v), col, dim, extra });
-        shown.forEach(t => { const tg = tag(t) + ' ', ent = t.dir > 0 ? C.longc : C.shortc;
-            add(t, tg + sideWord(t) + ' Entry', t.entry, ent, false, ''); add(t, tg + 'Stop', t.stop, C.stop, false, '−1R'); t.tps.forEach((x, i) => { if ((!all || i === 0) && x.px > lo && x.px < hi) add(t, tg + 'TP' + (i + 1), x.px, C.tp, false, x.r.toFixed(0) + 'R · ' + pc(x.p)); }); });   // all-levels view: Entry / Stop / TP1 per entry (full ladders in the Trade view)
-        lines.forEach(l => { g.globalAlpha = l.dim ? 0.35 : 1; g.strokeStyle = l.col; g.lineWidth = l.lab.endsWith('Entry') ? 1.6 : 1.2; g.setLineDash(l.lab.endsWith('Entry') ? [] : [6, 3]); g.beginPath(); g.moveTo(all ? x0 : zx - step * 2, l.y); g.lineTo(x1, l.y); g.stroke(); }); g.setLineDash([]); g.lineWidth = 1; g.globalAlpha = 1;
-        // L / S badge at the start of every entry line: green L = long, red S = short
-        shown.forEach((t, k) => { const bx = all ? x0 + 16 + k * 26 : zx - 16, by = ty(t.entry), col = t.dir > 0 ? C.longc : C.shortc; g.fillStyle = col; g.beginPath(); g.arc(bx, by, 10, 0, 6.2832); g.fill(); g.strokeStyle = '#0a0e13'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; g.fillStyle = '#0a0e13'; g.font = '800 12px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.side, bx, by + 0.5); });
-        // label chips on the right of the projection area, de-collided
-        const lab = lines.filter(l => !l.dim).sort((a, b) => a.y - b.y); let prev = -1e9; lab.forEach(l => { l.ly = Math.max(l.y, prev + 15); prev = l.ly; });
-        S.hit = lab.map(l => ({ y: l.ly, l })); g.font = '10px ui-monospace, monospace'; g.textBaseline = 'middle';
-        lab.forEach(l => { const txt = l.lab + '  ' + nf(l.v, tk) + (l.extra ? '  ' + l.extra : ''), w = g.measureText(txt).width + 12, bx = x1 - w - 4; g.fillStyle = 'rgba(10,14,19,.92)'; g.fillRect(bx, l.ly - 7, w, 14); g.strokeStyle = l.col; g.lineWidth = 1; g.strokeRect(bx + 0.5, l.ly - 6.5, w - 1, 13); g.fillStyle = l.col; g.textAlign = 'left'; g.fillText(txt, bx + 6, l.ly + 0.5);
-            if (Math.abs(l.ly - l.y) > 1) { g.strokeStyle = l.col; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(bx + w, l.ly); g.lineTo(x1, l.y); g.stroke(); g.globalAlpha = 1; } });
-        // price-axis tags for the entry / stop / TPs
-        lab.forEach(l => { if (l.dim) return; g.fillStyle = l.col; g.fillRect(x1, l.y - 7, AX - 2, 14); g.fillStyle = '#0a0e13'; g.font = '700 10px ui-monospace, monospace'; g.textAlign = 'left'; g.fillText(nf(l.v, tk), x1 + 5, l.y); });
+        // entry ladder: thin guide lines + ONE pill per level (colour bar, tag, price, R / probability); the price axis carries no duplicate tags
+        const add = (t, lab, v, col, kind, extra) => lines.push({ t, lab, v, y: ty(v), col, kind, extra });
+        shown.forEach(t => { const tg = tag(t), ent = t.dir > 0 ? C.longc : C.shortc;
+            add(t, tg + ' ' + sideWord(t), t.entry, ent, 'ent', ''); add(t, tg + ' STOP', t.stop, C.stop, 'stop', '−1R'); t.tps.forEach((x, i) => { if ((!all || i === 0) && x.px > lo && x.px < hi) add(t, tg + ' TP' + (i + 1), x.px, C.tp, 'tp', x.r.toFixed(0) + 'R · ' + pc(x.p)); }); });
+        const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+        const badge = (bx, by, t, rad) => { const col = t.dir > 0 ? C.longc : C.shortc; g.fillStyle = col; g.beginPath(); g.arc(bx, by, rad, 0, 6.2832); g.fill(); g.strokeStyle = '#0a0e13'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; g.fillStyle = '#0a0e13'; g.font = '800 ' + (rad + 2) + 'px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.side, bx, by + 0.5); };
+        // pill: segments [[text, colour, font]], anchored by its right edge
+        const pill = (xr, y, segs, col, solid, ctr) => { const ws = segs.map(s => { g.font = s[2]; return g.measureText(s[0]).width; }), w = ws.reduce((a, b) => a + b, 0) + 10 + 6 * segs.length; const x = ctr ? xr - w / 2 : xr - w; rr(x, y - 9, w, 18, 9); g.fillStyle = solid ? col : 'rgba(13,19,26,.94)'; g.fill(); g.strokeStyle = solid ? col : col + '99'; g.stroke(); let cx = x + 9; g.textAlign = 'left'; g.textBaseline = 'middle'; segs.forEach((s, i) => { g.font = s[2]; g.fillStyle = s[1]; g.fillText(s[0], cx, y + 0.5); cx += ws[i] + 6; }); };
+        const mono = '600 10px ui-monospace, monospace', bold = '800 10px ui-monospace, monospace', mut = '#8a93a0', wht = '#e6edf3', dk = '#0a0e13';
+        if (!all) {
+            lines.forEach(l => { g.strokeStyle = l.col; g.globalAlpha = l.kind === 'ent' ? 0.9 : 0.6; g.lineWidth = l.kind === 'ent' ? 1.5 : 1; g.setLineDash(l.kind === 'ent' ? [] : [2, 4]); g.beginPath(); g.moveTo(zx - step * 2, l.y); g.lineTo(x1, l.y); g.stroke(); }); g.setLineDash([]); g.lineWidth = 1; g.globalAlpha = 1;
+            shown.forEach(t => badge(zx - 16, ty(t.entry), t, 10));
+            const lab = lines.slice().sort((a, b) => a.y - b.y); let prev = -1e9; lab.forEach(l => { l.ly = Math.max(l.y, prev + 21); prev = l.ly; });
+            const lastY = plotB - 10; for (let i = lab.length - 1; i >= 0; i--) { if (lab[i].ly > lastY) lab[i].ly = lastY; if (i < lab.length - 1 && lab[i].ly > lab[i + 1].ly - 21) lab[i].ly = lab[i + 1].ly - 21; }
+            S.hit = lab.map(l => ({ y: l.ly, l }));
+            lab.forEach(l => { if (Math.abs(l.ly - l.y) > 1) { g.strokeStyle = l.col; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(x1 - 6, l.ly); g.lineTo(x1, l.y); g.stroke(); g.globalAlpha = 1; }
+                if (l.kind === 'ent') pill(x1 - 6, l.ly, [[l.lab.replace(/^\w\d /, ''), dk, bold], [nf(l.v, tk), dk, bold]], l.col, true);
+                else pill(x1 - 6, l.ly, [[l.lab.replace(/^\w\d /, ''), l.col, bold], [nf(l.v, tk), wht, mono]].concat(l.extra ? [[l.extra, mut, mono]] : []), l.col, false); });
+        } else {   // trade map: one column per entry (badge on the entry, red tick at the stop, green arrow to TP1), nothing overlaps
+            const n = shown.length, cwid = zw / n; S.hit = [];
+            shown.forEach((t, k) => { const cx = zx + cwid * (k + 0.5), ye = ty(t.entry), ys = ty(t.stop), y1 = clamp(ty(t.tps[0].px), y0 + 28, plotB - 4), col = t.dir > 0 ? C.longc : C.shortc;
+                g.fillStyle = 'rgba(255,107,94,.22)'; g.fillRect(cx - 14, Math.min(ye, ys), 28, Math.max(2, Math.abs(ys - ye))); const gr = g.createLinearGradient(0, ye, 0, y1); gr.addColorStop(0, 'rgba(53,208,127,.28)'); gr.addColorStop(1, 'rgba(53,208,127,.04)'); g.fillStyle = gr; g.fillRect(cx - 14, Math.min(ye, y1), 28, Math.abs(y1 - ye));
+                g.strokeStyle = col; g.globalAlpha = 0.8; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, ye); g.lineTo(cx, y1); g.stroke(); g.globalAlpha = 1; g.lineWidth = 1;
+                const up = y1 < ye, ah = up ? 1 : -1; g.fillStyle = C.tp; g.beginPath(); g.moveTo(cx, y1); g.lineTo(cx - 6, y1 + 9 * ah); g.lineTo(cx + 6, y1 + 9 * ah); g.closePath(); g.fill();
+                g.strokeStyle = C.stop; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 14, ys); g.lineTo(cx + 14, ys); g.stroke(); g.lineWidth = 1;
+                badge(cx, ye, t, 10);
+                const ty1 = y1 + (up ? -17 : 17), tyE = ye + (up ? -22 : 22);
+                pill(cx, ty1, [['TP1', C.tp, bold], [nf(t.tps[0].px, tk), wht, mono]], C.tp, false, true); g.font = mono; g.fillStyle = mut; g.textAlign = 'center'; g.fillText(t.rr.toFixed(0) + 'R · ' + pc(t.pwin), cx, ty1 + (up ? -16 : 16));
+                pill(cx, tyE, [[tag(t), col, bold], [nf(t.entry, tk), wht, mono]], col, false, true); });
+        }
         // payoff tab: outcome panel over the projection area
         if (S.tab === 'payoff' && shown[0]) payoffPanel(g, shown[0], x0 + 8, y0 + 8, Math.min(300, barsW * 0.5));
         // crosshair

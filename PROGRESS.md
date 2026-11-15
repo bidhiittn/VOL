@@ -419,3 +419,8 @@ T2-5 hedging, T2-6 vol/risk, T2-7 multibook_v1, T2-8 scoped LLM layer, cross-boo
 - P(win) = min(P(touch), 1/(1+R) x (1 + 1.5 x agreement)). At 1:10 the baseline is ~9%, so P(win) stays low even with agreement; the chart says "No entry qualifies" when nothing passes.
 - Chart marks every position L (long, green) or S (short, red): badge on the entry line, side letter in labels, selector and tables.
 - Tests: verify_cf_chart rewritten for the engine.
+
+## Chart Factors entry display redesign
+- Trade view: soft gradient risk/reward bands; thin guide lines; ONE rounded pill per level (STOP / TP1-TP3 with price, R and P(hit); entry pill filled in the side colour); axis duplicate tags removed.
+- All levels: "trade map" - one column per entry (L/S badge on the entry, red stop tick, green arrow to TP1, TP1 pill with R and P(win)); no overlapping full-width lines.
+- Side panel: header card, three hero tiles (P(win), Expected R, R:R), ladder with coloured stripes, 3x3 model-agreement grid, collapsible Invalidated by / Why this entry; All-levels list as mini cards. Selector buttons restyled with round L/S badges.
