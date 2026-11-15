@@ -5,7 +5,7 @@
 // Three views: Trade (candles + the selected playbook, shaded risk / reward zones), Payoff (outcome probabilities and expected R), All levels (every playbook on the candles).
 (function () {
     'use strict';
-    const S = { tab: 'trade', sel: 0, vol: true, bars: null, barsKey: '', mouse: null, hit: [], dirty: true, pb: null, axis: null };
+    const S = { tab: 'trade', sel: 0, vol: true, bars: null, barsKey: '', mouse: null, hit: [], n: 0, off: 0, yz: 1, yo: 0, drag: null, dirty: true, pb: null, axis: null };
     const C = { bg: '#0a0e13', grid: '#161d26', txt: '#8a93a0', up: '#35d07f', dn: '#ff6b5e', entry: '#5aa9ff', longc: '#35d07f', shortc: '#ff6b5e', stop: '#ff6b5e', tp: '#35d07f', intra: '#5ad1e6', swing: '#b79cff', spot: '#e6edf3' };
     const root = () => document.getElementById('vt-cf'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), nf = (v, tick) => v == null ? 'n/a' : v.toLocaleString('en-US', { minimumFractionDigits: tick && tick < 1 ? 2 : 0, maximumFractionDigits: tick && tick < 1 ? 2 : 0 });
@@ -27,7 +27,15 @@
         r.querySelector('#vt-cfx-tr').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { S.sel = +b.dataset.sel; ui(); } });
         const cv = r.querySelector('#vt-cfx-cv');
         cv.addEventListener('mousemove', e => { const b = cv.getBoundingClientRect(); S.mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; S.dirty = true; });
-        cv.addEventListener('mouseleave', () => { S.mouse = null; S.dirty = true; });
+        cv.addEventListener('mouseleave', () => { S.mouse = null; S.drag = null; S.dirty = true; });
+        // interaction: wheel = zoom time (Shift/Ctrl = zoom price), drag = pan time and price, double-click = reset
+        const tot = () => (S.bars ? S.bars.length : 110);
+        cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY > 0 ? 1.15 : 1 / 1.15; if (e.shiftKey || e.ctrlKey) S.yz = clamp(S.yz * f, 0.25, 6); else { const n0 = S.n || tot(); S.n = clamp(Math.round(n0 * f), 15, tot()); S.off = clamp(S.off, 0, tot() - S.n); } S.dirty = true; }, { passive: false });
+        cv.addEventListener('mousedown', e => { S.drag = { x: e.clientX, y: e.clientY, off: S.off, yo: S.yo }; cv.style.cursor = 'grabbing'; });
+        window.addEventListener('mouseup', () => { S.drag = null; cv.style.cursor = 'crosshair'; });
+        window.addEventListener('mousemove', e => { const d = S.drag, g = S.g; if (!d || !g) return; const n = S.n || tot(), stp = (g.x1 - g.x0) * g.fx / n; S.off = clamp(Math.round(d.off + (e.clientX - d.x) / stp), 0, tot() - n); S.yo = d.yo + (e.clientY - d.y) / (g.plotB - g.y0) * (g.hi - g.lo); S.dirty = true; });
+        cv.addEventListener('dblclick', () => { S.n = 0; S.off = 0; S.yz = 1; S.yo = 0; S.dirty = true; });
+        cv.style.cursor = 'crosshair';
         window.addEventListener('resize', () => { S.dirty = true; });
         if (window.ResizeObserver) new ResizeObserver(() => { S.dirty = true; }).observe(r.querySelector('.vt-cfx-cw'));
     }
@@ -67,28 +75,24 @@
 
     // ---- draw
     function draw() {
-        const r = root(), cv = r && r.querySelector('#vt-cfx-cv'); if (!cv || !S.pb || !S.pb.trades.length) return; ensureBars(); const bars = S.bars; if (!bars) return;
+        const r = root(), cv = r && r.querySelector('#vt-cfx-cv'); if (!cv || !S.pb || !S.pb.trades.length) return; ensureBars(); if (!S.bars) return; const nAll = S.bars.length, nv = clamp(S.n || nAll, 15, nAll), off = clamp(S.off, 0, nAll - nv), bars = S.bars.slice(nAll - nv - off, nAll - off);
         const cw = cv.parentElement, W = Math.max(320, cw.clientWidth), H = clamp(Math.round(W * 0.5), 360, 560), dpr = window.devicePixelRatio || 1, tk = S.pb.tick;
         if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
         const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
         const AX = 68, TH = 20, VH = S.vol ? 46 : 0, x0 = 6, x1 = W - AX, plotB = H - TH - VH - (VH ? 6 : 0), y0 = 8, ph = plotB - y0;
         const all = S.tab === 'all', shown = all ? trades() : [active()].filter(Boolean);
         const px = []; shown.forEach(t => { px.push(t.entry, t.stop, t.tps[0].px, t.tps[all ? 0 : 1].px); }); bars.forEach(b => px.push(b.h, b.l));
-        let lo = Math.min(...px), hi = Math.max(...px), pad = (hi - lo) * 0.06; lo -= pad; hi += pad; const ty = v => y0 + (hi - v) / (hi - lo) * ph;
+        let lo = Math.min(...px), hi = Math.max(...px), pad = (hi - lo) * 0.06; lo -= pad; hi += pad; { const mid = (lo + hi) / 2 + S.yo, half = (hi - lo) / 2 * S.yz; lo = mid - half; hi = mid + half; } const ty = v => y0 + (hi - v) / (hi - lo) * ph;
         const nB = bars.length, barsW = (x1 - x0) * (all ? 0.5 : 0.66), step = barsW / nB, tx = i => x0 + (i + 0.5) * step;
         // grid + price axis
         const rawStep = (hi - lo) / 7, e = Math.pow(10, Math.floor(Math.log10(rawStep))), m = rawStep / e, gs = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e;
         g.font = '10px ui-monospace, monospace'; g.textBaseline = 'middle'; g.lineWidth = 1;
         for (let v = Math.ceil(lo / gs) * gs; v < hi; v += gs) { const y = Math.round(ty(v)) + 0.5; g.strokeStyle = C.grid; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillStyle = C.txt; g.textAlign = 'left'; g.fillText(nf(v, gs < 1 ? 0.01 : 1), x1 + 6, y); }
-        // time axis
-        g.textAlign = 'center'; g.fillStyle = C.txt; for (let i = 0; i < nB; i += Math.ceil(nB / 7)) g.fillText(hhmm(bars[i].t), tx(i), H - TH / 2 + 2);
         // risk / reward zones for the selected entry (Trade / Payoff): soft gradient bands behind the candles, spanning the projection area
         const zx = tx(nB - 1) + step, zw = x1 - zx; const lines = [];
         const band = (ya, yb, rgb, a) => { const gr = g.createLinearGradient(zx, 0, x1, 0); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',' + a * 0.25 + ')'); g.fillStyle = gr; g.fillRect(zx, Math.min(ya, yb), zw, Math.abs(yb - ya)); };
         if (!all && shown[0]) { const t = shown[0], ye = ty(t.entry), ys = ty(t.stop), cy = v => clamp(v, y0, plotB); band(ye, ys, '255,107,94', 0.28); [0, 1, 2].forEach(i => band(cy(i ? ty(t.tps[i - 1].px) : ye), cy(ty(t.tps[i].px)), '53,208,127', 0.18 - 0.04 * i)); }
         if (all) { for (let k = 1; k < shown.length; k++) { const bx = zx + zw * k / shown.length; g.strokeStyle = 'rgba(138,147,160,.12)'; g.beginPath(); g.moveTo(bx + 0.5, y0); g.lineTo(bx + 0.5, plotB); g.stroke(); } }
-        // volume strip
-        if (VH) { const mv = Math.max(...bars.map(b => b.v)); bars.forEach((b, i) => { const h = b.v / mv * VH; g.fillStyle = b.c >= b.o ? 'rgba(53,208,127,.35)' : 'rgba(255,107,94,.35)'; g.fillRect(tx(i) - step * 0.35, H - TH - h, step * 0.7, h); }); }
         // candles
         bars.forEach((b, i) => { const up = b.c >= b.o, col = up ? C.up : C.dn, x = tx(i), yo = ty(b.o), yc = ty(b.c); g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(Math.round(x) + 0.5, ty(b.h)); g.lineTo(Math.round(x) + 0.5, ty(b.l)); g.stroke(); const bh = Math.max(1, Math.abs(yc - yo)); g.fillRect(x - step * 0.34, Math.min(yo, yc), step * 0.68, bh); });
         // spot line
@@ -124,6 +128,12 @@
                 pill(cx, ty1, [['TP1', C.tp, bold], [nf(t.tps[0].px, tk), wht, mono]], C.tp, false, true); g.font = mono; g.fillStyle = mut; g.textAlign = 'center'; g.fillText(t.rr.toFixed(0) + 'R · ' + pc(t.pwin), cx, ty1 + (up ? -16 : 16));
                 pill(cx, tyE, [[tag(t), col, bold], [nf(t.entry, tk), wht, mono]], col, false, true); });
         }
+        // bottom strip (volume + time axis) is painted last so panned / zoomed candles never run into it
+        g.fillStyle = C.bg; g.fillRect(0, plotB, W, H - plotB); g.font = '10px ui-monospace, monospace';
+        // volume strip
+        if (VH) { const mv = Math.max(...bars.map(b => b.v)); bars.forEach((b, i) => { const h = b.v / mv * VH; g.fillStyle = b.c >= b.o ? 'rgba(53,208,127,.35)' : 'rgba(255,107,94,.35)'; g.fillRect(tx(i) - step * 0.35, H - TH - h, step * 0.7, h); }); }
+        // time axis
+        g.textAlign = 'center'; g.fillStyle = C.txt; for (let i = 0; i < nB; i += Math.ceil(nB / 7)) g.fillText(hhmm(bars[i].t), tx(i), H - TH / 2 + 2);
         // payoff tab: outcome panel over the projection area
         if (S.tab === 'payoff' && shown[0]) payoffPanel(g, shown[0], x0 + 8, y0 + 8, Math.min(300, barsW * 0.5));
         // crosshair
@@ -131,7 +141,7 @@
             g.strokeStyle = 'rgba(230,237,243,.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x0, m.y); g.lineTo(x1, m.y); g.moveTo(m.x, y0); g.lineTo(m.x, plotB); g.stroke(); g.setLineDash([]);
             g.fillStyle = '#2a323d'; g.fillRect(x1, m.y - 8, AX - 2, 16); g.fillStyle = '#e6edf3'; g.textAlign = 'left'; g.fillText(nf(price, tk), x1 + 5, m.y);
             if (b) { const txt = hhmm(b.t) + '  O ' + nf(b.o, tk) + '  H ' + nf(b.h, tk) + '  L ' + nf(b.l, tk) + '  C ' + nf(b.c, tk) + '  (example)'; g.font = '10px ui-monospace, monospace'; g.fillStyle = 'rgba(10,14,19,.9)'; const w = g.measureText(txt).width + 12; g.fillRect(x0 + 4, plotB - 22, w, 16); g.fillStyle = C.txt; g.textAlign = 'left'; g.fillText(txt, x0 + 10, plotB - 14); } }
-        S.g = { x0, x1, y0, plotB, lo, hi, lines: lines.length };
+        S.g = { x0, x1, y0, plotB, lo, hi, fx: all ? 0.5 : 0.66, lines: lines.length };
     }
     function payoffPanel(g, t, x, y, w) {
         const po = payoff(t), rowH = 30, h = 34 + rowH * 4 + 26; g.fillStyle = '#0a0e13'; g.fillRect(x, y, w, h); g.strokeStyle = '#26303c'; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
