@@ -33,7 +33,6 @@ with sync_playwright() as p:
     chk(pg.is_visible("#vt-sidebar"), "sidebar on Greeks")
     chk(pg.evaluate("document.documentElement.scrollWidth") <= 1702, "no horizontal scroll")
     for gone in ["vt-pca-controls", "colorby"]: chk(pg.locator(f'.{gone}, [data-act={gone}]').count() == 0, f"removed {gone}")
-    chk(pg.evaluate("window.__pca.bubbleSpread === 2.8 && window.__pca.vectorSpread === 1.0"), "bubbles 2.8 / vectors 1.0 locked")
     # fit: 2D cross-section charts stay inside their cards at several widths; no horizontal scroll
     for W in (1366, 1920):
         pg.set_viewport_size({"width": W, "height": 900}); pg.wait_for_timeout(500)

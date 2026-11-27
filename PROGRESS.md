@@ -425,3 +425,10 @@ T2-5 hedging, T2-6 vol/risk, T2-7 multibook_v1, T2-8 scoped LLM layer, cross-boo
 - All levels: "trade map" - one column per entry (L/S badge on the entry, red stop tick, green arrow to TP1, TP1 pill with R and P(win)); no overlapping full-width lines.
 - Side panel: header card, three hero tiles (P(win), Expected R, R:R), ladder with coloured stripes, 3x3 model-agreement grid, collapsible Invalidated by / Why this entry; All-levels list as mini cards. Selector buttons restyled with round L/S badges.
 - Chart interaction: mouse wheel zooms the time axis, Shift/Ctrl+wheel zooms price, drag pans time and price, double-click resets; the page no longer scrolls while the pointer is over the chart. Volume strip and time axis are painted last so panned candles never overlap them. Covered in verify_cf_chart.
+
+## Structural Market Regime Engine (replaces the 3D PCA / GMM regime view)
+- New web/js/regime_engine.js: 8 variables (netGex, gFlipPct, speedPct, vanna, rvIvZ, atmIvZ, rr25Z, oiFlow), rolling z-scores, X/Y phase coordinates per the workfile, STRICTNESS 0.70-1.40x scaling tau_speed / w_trans / confirmation, 4-regime posterior with hysteresis, 5-bar deltas and shift roles.
+- Model 01 (phase manifold: zones, grid, zero crosshairs, 8 loading vectors, 25-bar trail, hover, click-to-scrub) and Model 02 (regime strip + posteriors, 8-row z matrix + sparklines + shift ticks, spot vs gamma flip, click/drag scrub) side by side 50/50; 3-column telemetry deck below; all locked to one bar index.
+- Data: deterministic SYNTHETIC series seeded per instrument + scenario (labelled); "Live anchored" pins the last bar's G-FLIP DIST to the live regime feed when present.
+- Removed: pca_biplot.js, PCA/GMM insight cards, explained-variance strip, old PCA tests. Added tests/ui/verify_regime.py.
+- Repo moved to https://github.com/bidhiittn/VOL.

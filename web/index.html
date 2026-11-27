@@ -27,27 +27,11 @@
         <div class="vt-main">
 
             <!-- PAGE 1 -- reading order = signal first, raw data second:
-                 (1) PCA regime model (full-bleed, absolute top)
+                 (1) Structural regime engine (full-bleed, absolute top)
                  (2) the two structural reads, with the dealer-flow sidebar stretched to their height
                  (3) every distribution / risk-pricing surface, full width -->
             <div id="vt-page-main" class="vt-page active vt-has-side"><div class="vt-page-body">
-                <div id="vt-section-pca-regime">
-                    <div class="vt-section-header">
-                        <h2>PCA Regime Model</h2>
-                    </div>
-                    <div class="vt-row-label">3D Biplot
-                        <span class="vt-badge vt-badge-log">Batch-Fit + Live Trail</span>
-                    </div>
-                    <div id="vt-pca-biplot-wrap" class="vt-pca-biplot-wrap">
-                        <div id="vt-pca-biplot" class="vt-pca-biplot"></div>
-                        <div id="vt-pca-explained-variance" class="vt-pca-explained-variance"></div>
-                    </div>
-
-                    <div class="vt-row-label">Regime Insights
-                        <span class="vt-badge vt-badge-live"><span class="dot"></span>Live</span>
-                    </div>
-                    <div id="vt-pca-insights" class="vt-pca-insights"></div>
-                </div>
+                <div id="vt-section-pca-regime"></div>
 
                 <div class="vt-lead-grid vt-lead-solo">
                     <div class="vt-lead-left">
@@ -130,7 +114,7 @@
     <script src="js/scope_ui.js"></script>
     <script src="js/vt3d.js"></script>
     <script src="js/surface_renderer.js"></script>
-    <script src="js/pca_biplot.js"></script>
+    <script src="js/regime_engine.js"></script>
     <script src="js/strike_lens.js"></script>
     <script src="js/model_card.js"></script>
     <script src="js/pricing_analysis.js"></script>

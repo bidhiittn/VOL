@@ -110,7 +110,6 @@ function buildSection1() {
     buildPanelRow(document.getElementById('vt-col-greeks'), GREEK_SURFACE_MODELS);
     buildPanelRow(document.getElementById('vt-col-pricing'), INSIGHT_SURFACE_MODELS);
     renderSidebar();
-    initPcaBiplot();
 }
 
 function netOf(points) { return points.reduce((s, p) => s + (p.value ?? p.y ?? 0), 0); }
@@ -199,76 +198,13 @@ function dot(cls) { return `<span class="vt-flow-dot ${cls === 'v-bull' ? 'dot-g
 
 function renderSidebar() { if (window.VT_SIDEBAR) VT_SIDEBAR.refresh(); }   // the sidebar is one shared element: repainted on every switch so it can never show stale state
 
-// ---- PCA Regime Model (bottom of page) ----
-let pcaStatic = null; // set once per batch refit
-let pcaPanel = null;  // SurfacePanel-style 3D scatter, built lazily once Three.js/points are ready
-
-function initPcaBiplot() {
-    const el = document.getElementById('vt-pca-biplot');
-    if (!el) return;
-    pcaPanel = new PcaBiplotPanel(el);
-    window.__pca = pcaPanel; // read-only handle for diagnostics/tests
-}
-
-function onRegimeStatic(jsonPayload) {
-    pcaStatic = JSON.parse(jsonPayload);
-    if (pcaPanel) pcaPanel.setStatic(pcaStatic);
-    const evEl = document.getElementById('vt-pca-explained-variance');
-    if (evEl) {
-        const ev = pcaStatic.explained_variance;
-        const cum = ev.cumulative;
-        const cls = cum < 0.6 ? 'v-bear' : cum < 0.75 ? 'v-weak' : 'v-bull';
-        evEl.innerHTML = `Explained variance — PC1 ${(ev.pc1*100).toFixed(0)}% · PC2 ${(ev.pc2*100).toFixed(0)}% · PC3 ${(ev.pc3*100).toFixed(0)}%
-            · cumulative <b class="${cls}">${(cum*100).toFixed(0)}%</b> (n=${pcaStatic.n_days_in_fit} days)
-            ${cum < 0.6 ? ' — LOW: treat cluster proximity as suggestive, not definitive' : ''}`;
-    }
-}
-
+// ---- Structural regime engine (regime_engine.js) ----
+// The legacy PCA/GMM payloads are no longer drawn; the live regime feed is only kept for the engine's G-FLIP anchor, the sidebar and the trade engine.
+function onRegimeStatic() { /* batch PCA fit: not used by the 2D structural regime engine */ }
 function onRegimeLive(jsonPayload) {
     const data = JSON.parse(jsonPayload); window.__regimeLive = data;
-    if (pcaPanel) pcaPanel.updateLive(data);
-    renderPcaInsights(data);
     if (window.VT_SIDEBAR) VT_SIDEBAR.setRegime(data);
-}
-
-function renderPcaInsights(data) {
-    const el = document.getElementById('vt-pca-insights');
-    if (!el) return;
-    const probRows = data.probabilities.slice().sort((a, b) => b.p - a.p).map(r => `
-        <div class="vt-pca-prob-row">
-            <span class="name"><span class="vt-flow-dot" style="background:${r.color}"></span>${r.name}</span>
-            <div class="track"><div class="fill" style="width:${(r.p*100).toFixed(0)}%;background:${r.color}"></div></div>
-            <span class="pct">${(r.p*100).toFixed(0)}%</span>
-        </div>`).join('');
-
-    const soft = data.triggers.soft_active, hard = data.triggers.hard_active;
-    el.innerHTML = `
-        <div class="vt-pca-card">
-            <h4>Current Regime Read</h4>
-            <div class="vt-pca-regime-label" style="color:${data.predicted_color}">${data.predicted_regime}</div>
-            ${data.mean_reversion_override_active ? `<div class="vt-mr-override">Mean-Reversion regime under Charm/Vanna override risk</div>` : ''}
-        </div>
-        <div class="vt-pca-card">
-            <h4>Regime Probability</h4>
-            ${probRows}
-        </div>
-        <div class="vt-pca-card">
-            <h4>Triggers &amp; Decay Deviation</h4>
-            <div class="vt-trigger-box">
-                <div class="t">Soft Warning — Speed Percentile</div>
-                <div class="vt-trigger-state ${soft ? 'soft' : 'off'}">${soft ? '● ACTIVE — boundary destabilizing' : '○ off'}</div>
-            </div>
-            <div class="vt-trigger-box">
-                <div class="t">Hard Trigger — Gamma Flip Cross</div>
-                <div class="vt-trigger-state ${hard ? 'hard' : 'off'}">${hard ? '● ACTIVE — re-evaluate now' : '○ off'}</div>
-            </div>
-            <div class="vt-pca-greek-grid">
-                <div class="vt-pca-greek-cell"><div class="name">D_FLIP%</div><div class="val ${data.triggers.flip_distance_pct >= 0 ? 'v-bull' : 'v-bear'}">${data.triggers.flip_distance_pct.toFixed(2)}</div></div>
-                <div class="vt-pca-greek-cell"><div class="name">SPEED</div><div class="val v-white">${data.triggers.speed_value.toFixed(2)}</div></div>
-                <div class="vt-pca-greek-cell"><div class="name">DECAY DEVIATION</div><div class="val v-white">${data.decay_path_deviation.toFixed(2)}</div></div>
-                <div class="vt-pca-greek-cell"><div class="name">BIAS</div><div class="val ${data.directional_bias_bullish ? 'v-bull' : 'v-bear'}">${data.directional_bias_bullish ? 'BULLISH' : 'BEARISH'}</div></div>
-            </div>
-        </div>`;
+    if (window.VT_REGIME && VT_REGIME.state.scen === 'live') VT_REGIME.rebuild();
 }
 
 // ---- Section 2: two distinct panels — a single current-state readout, and a
@@ -433,7 +369,6 @@ function resetForTicker() {
     for (const k of Object.keys(flow.net)) delete flow.net[k];
     for (const k of Object.keys(flow.gex)) delete flow.gex[k];
     currentSpot = null;
-    if (pcaPanel) pcaPanel.resetForTicker();
     Object.values(panels).forEach(p => { p.latestByDte = {}; p.panel.showAwaiting(p.selectedDte); });
     renderSidebar();
 }
@@ -469,5 +404,5 @@ window.onInsightUpdate = onInsightUpdate;
 window.__insightKey = () => _insightKey;
 window.onRegimeStatic = onRegimeStatic;
 window.onRegimeLive = onRegimeLive;
-window.onRegimeViz = (j) => { if (pcaPanel) pcaPanel.setViz(typeof j === 'string' ? JSON.parse(j) : j); };
-window.onRegimeVizLive = (j) => { if (pcaPanel) pcaPanel.updateViz(typeof j === 'string' ? JSON.parse(j) : j); };
+window.onRegimeViz = () => {};
+window.onRegimeVizLive = () => {};
