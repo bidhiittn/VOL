@@ -204,7 +204,6 @@ function onRegimeStatic() { /* batch PCA fit: not used by the 2D structural regi
 function onRegimeLive(jsonPayload) {
     const data = JSON.parse(jsonPayload); window.__regimeLive = data;
     if (window.VT_SIDEBAR) VT_SIDEBAR.setRegime(data);
-    if (window.VT_REGIME && VT_REGIME.state.scen === 'live') VT_REGIME.rebuild();
 }
 
 // ---- Section 2: two distinct panels — a single current-state readout, and a
