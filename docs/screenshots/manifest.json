@@ -518,13 +518,6 @@
   "fixture_id": "synthetic-v1"
  },
  {
-  "file": "phase-8/regime_engine_{'width': 1500, 'height': 1000}.png",
-  "commit": "55ce28d",
-  "timestamp": "2026-11-28T00:17:10+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
   "file": "phase-1/ALL_selector_main_desktop.png",
   "commit": "55ce28d",
   "timestamp": "2026-11-28T00:17:46+0000",
@@ -605,6 +598,13 @@
   "file": "phase-1/NQ_singlebook_NVDA_main_mobile.png",
   "commit": "55ce28d",
   "timestamp": "2026-11-28T00:17:51+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-8/regime_engine_{'width': 1500, 'height': 1000}.png",
+  "commit": "8c379d6",
+  "timestamp": "2026-11-28T00:27:44+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  }

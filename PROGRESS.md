@@ -433,3 +433,4 @@ T2-5 hedging, T2-6 vol/risk, T2-7 multibook_v1, T2-8 scoped LLM layer, cross-boo
 - Removed: pca_biplot.js, PCA/GMM insight cards, explained-variance strip, old PCA tests. Added tests/ui/verify_regime.py.
 - Repo moved to https://github.com/bidhiittn/VOL.
 - Regime engine follow-up: removed the instrument / scenario / play controls. The engine now follows the terminal's own ticker + Single-Book / Multi-Book / Family scope (VT_SCOPE) and runs a continuous SYNTHETIC series (a new bar every 2.5 s, seeded per scope; LATEST button / scrubbing keep their bar). Added DIRECTIONAL BIAS: net drift (bp) for NTM / ATM / OTM calls / OTM puts across the overnight, daily and intraday sessions, with a BULLISH / BEARISH / NEUTRAL label per session (deck column 2).
+- Net-drift bias moved onto Model 02 as Track D (overnight / daily / intraday strips, bucket selector NET / NTM / ATM / OTM calls / OTM puts); the stand-alone table is gone.
