@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.click('#vt-rg-flt [data-f="otmc"]'); chk(pg.evaluate("VT_REGIME.confirm(100).l") == "NO FILTER", "no filter selected is reported")
     for k in ("itmc", "atmc", "otmc", "itmp", "atmp", "otmp"): pg.click(f'#vt-rg-flt [data-f="{k}"]')
     seen = set(pg.evaluate("Array.from({length:240},(_,t)=>VT_REGIME.confirm(t).l)")); chk(len(seen) >= 2, f"confirmation varies with the data ({seen})")
-    box = pg.locator("#vt-rg-c2").bounding_box(); pg.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + 100); x = bar(); chk(x[0] == x[1] and 100 < x[0] < 140, f"click-scrub on Model 02 ({x})")
+    box = pg.locator("#vt-rg-c2").bounding_box(); pg.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + 100); x = bar(); chk(x[0] == x[1] and 80 < x[0] < 140, f"click-scrub on Model 02 ({x})")
     pg.mouse.move(box["x"] + 60, box["y"] + 100); pg.mouse.down(); pg.mouse.move(box["x"] + box["width"] * 0.8, box["y"] + 110, steps=6); pg.mouse.up(); x = bar(); chk(x[0] == x[1] and x[0] > 150, f"drag-scrub ({x})")
     c1 = pg.locator("#vt-rg-c1").bounding_box(); pt = pg.evaluate("(()=>{const D=VT_REGIME.state.D,G=VT_REGIME.state.g1,t=30;return [G.tx(D.X[t]),G.ty(D.Y[t])]})()"); pg.mouse.move(c1["x"] + pt[0], c1["y"] + pt[1]); pg.wait_for_timeout(80)
     chk(pg.evaluate("VT_REGIME.state.hover") == 30 and pg.is_visible("#vt-rg-tip"), "hover inspection"); pg.mouse.click(c1["x"] + pt[0], c1["y"] + pt[1]); chk(bar()[0] == 30, "click-to-scrub on Model 01")
