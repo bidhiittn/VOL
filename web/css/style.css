@@ -632,3 +632,5 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--white)
 .vt-rg-trg.soft { border-color: #FFAB00; } .vt-rg-trg.soft b { color: #FFAB00; } .vt-rg-trg.hard { border-color: #FF1744; } .vt-rg-trg.hard b { color: #FF1744; } .vt-rg-trg.ok { border-color: #00E676; } .vt-rg-trg.ok b { color: #00E676; }
 @media (max-width: 1000px) { .vt-rg-models, .vt-rg-deck { grid-template-columns: 1fr; } .vt-rg-model, .vt-rg-col { border-right: 0; border-bottom: 1px solid #1b222c; } }
 .vt-rg-bias td, .vt-rg-bias thead th { text-align: right; } .vt-rg-bias tr.net th, .vt-rg-bias tr.net td { border-bottom: 1px solid #3a4552; font-weight: 800; } .vt-rg-bias tr.lbl td { font: 700 9.5px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .6px; color: #8a93a0; } .vt-rg-bias td:last-child { text-align: right; }
+
+.vt-rg-deck { grid-template-columns: 1fr 1fr; }
