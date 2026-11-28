@@ -603,8 +603,8 @@
  },
  {
   "file": "phase-8/regime_engine_{'width': 1500, 'height': 1000}.png",
-  "commit": "8c379d6",
-  "timestamp": "2026-11-28T00:27:44+0000",
+  "commit": "7a4d003",
+  "timestamp": "2026-11-28T00:33:28+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  }

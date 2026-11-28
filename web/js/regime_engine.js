@@ -12,7 +12,7 @@
     const INST = { NQ: { spot: 21850, dec: 2 }, ES: { spot: 6100, dec: 2 }, SPX: { spot: 6085, dec: 2 }, QQQ: { spot: 514, dec: 2 } };
     const MEAN = [[1.2, 1.1, 35, 0.4, -0.3, -0.5, 0.6, 0.8], [0.7, 0.5, 25, 0, -1.0, -0.9, 0, 0.2], [0, 0, 82, 0.6, 0.3, 0.2, -0.4, -0.2], [-1.4, -1.2, 72, -0.8, 1.3, 1.4, -1.3, -1.0]];
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), root = () => document.getElementById('vt-section-pca-regime');
-    const S = { idx: N - 1, s: 1, vec: true, trail: true, spark: true, hover: -1, D: null, drag: false, errs: 0, key: '', follow: true, bk: 'net' };
+    const S = { idx: N - 1, s: 1, vec: true, trail: true, spark: true, hover: -1, D: null, drag: false, errs: 0, key: '', follow: true };
     const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
     const gauss = r => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) * 1.4142; };
@@ -53,13 +53,23 @@
         const val = { netGex: raw.netGex, gFlipPct: raw.gFlipPct, speedPct: raw.speedPct, vanna: raw.vanna, rvIvZ: raw.rvIv, atmIvZ: raw.atmIv, rr25Z: raw.rr25, oiFlow: raw.oiFlow };
         S.D = { raw, val, z, spot, flip: spot.map((sp, t) => sp / (1 + raw.gFlipPct[t] / 100)), dec: 2, abs0: G.n - N }; recompute(); S.D.bias = Array.from({ length: N }, (_, t) => biasCalc(t));
     }
-    // ---- directional bias: net drift (bp) of NTM / ATM / OTM calls / OTM puts for the overnight, daily and intraday sessions, from the 8 structural variables
-    const SESS = [['ON', 'OVERNIGHT', { netGex: 0.2, gFlipPct: 0.2, oiFlow: 0.4, vanna: 0.1, rr25Z: 0.1 }], ['DAY', 'DAILY', { netGex: 0.3, gFlipPct: 0.2, oiFlow: 0.2, vanna: 0.15, rr25Z: 0.15 }], ['ID', 'INTRADAY', { netGex: 0.3, gFlipPct: 0.2, oiFlow: 0.1, vanna: 0.25, rr25Z: 0.15 }]], BUCK = [['net', 'NET DRIFT'], ['ntm', 'NTM'], ['atm', 'ATM'], ['otmc', 'OTM CALLS'], ['otmp', 'OTM PUTS']];
+    // ---- option-chain drift bias: net drift (bp) read from ITM / ATM / OTM calls and puts, from the 8 structural variables; an ADD-ON that confirms (or contradicts) the regime
+    const BUCK = [['net', 'NET DRIFT'], ['itmc', 'ITM CALLS'], ['atmc', 'ATM CALLS'], ['otmc', 'OTM CALLS'], ['itmp', 'ITM PUTS'], ['atmp', 'ATM PUTS'], ['otmp', 'OTM PUTS']];
     const biasAt = t => (S.D.bias && S.D.bias[t]) || biasCalc(t);
     function biasCalc(t) {
-        const D = S.D, z = k => D.z[k][t], out = {}; SESS.forEach(([sk, , w], si) => { const base = Object.keys(w).reduce((a, k) => a + w[k] * z(k), 0), nz = j => Math.sin((D.abs0 + t) * 12.9898 + si * 78.233 + j * 37.719) * 0.12;
-            const atm = base * 1.0 + 0.2 * z('netGex') + nz(1), ntm = base + 0.25 * z('vanna') + 0.15 * z('speedPct') + nz(2), otmc = base + 0.5 * z('rr25Z') + 0.3 * z('oiFlow') + nz(3), otmp = 0.7 * base + 0.5 * z('rr25Z') - 0.3 * z('rvIvZ') + nz(4), net = 0.35 * atm + 0.25 * ntm + 0.2 * otmc + 0.2 * otmp;
-            out[sk] = { net: net * 4, ntm: ntm * 4, atm: atm * 4, otmc: otmc * 4, otmp: otmp * 4 }; }); return out;
+        const D = S.D, z = k => D.z[k][t], nz = j => Math.sin((D.abs0 + t) * 12.9898 + j * 37.719) * 0.12, o = {};
+        o.itmc = 0.5 * z('oiFlow') + 0.3 * z('netGex') + 0.2 * z('gFlipPct') + nz(1);                 // deep ITM: delta-dominated, follows positioning and dealer gamma sign
+        o.atmc = 0.4 * z('netGex') + 0.3 * z('gFlipPct') + 0.2 * z('oiFlow') + 0.1 * z('vanna') + nz(2);   // ATM: gamma-dominated
+        o.otmc = 0.4 * z('rr25Z') + 0.3 * z('oiFlow') + 0.2 * z('vanna') + 0.1 * z('speedPct') + nz(3);    // OTM calls: skew / convexity demand
+        o.itmp = 0.5 * z('oiFlow') + 0.3 * z('netGex') + 0.2 * z('gFlipPct') - 0.2 * z('rvIvZ') + nz(4);
+        o.atmp = 0.4 * z('netGex') + 0.3 * z('gFlipPct') + 0.1 * z('oiFlow') - 0.2 * z('rvIvZ') + nz(5);
+        o.otmp = 0.4 * z('rr25Z') - 0.3 * z('rvIvZ') - 0.2 * z('atmIvZ') + 0.1 * z('netGex') + nz(6);     // OTM puts: downside protection bid
+        Object.keys(o).forEach(k => { o[k] *= 4; }); o.net = (o.itmc + o.atmc + o.otmc + o.itmp + o.atmp + o.otmp) / 6; return o;
+    }
+    function confirm(t) {   // does the option-chain drift agree with the active regime?
+        const B = biasAt(t), k = S.D.act[t], thr = 1.0 * S.s, ks = ['itmc', 'atmc', 'otmc', 'itmp', 'atmp', 'otmp'], e = k === 0 ? 1 : k === 3 ? -1 : 0, ag = ks.filter(q => e && Math.sign(B[q]) === e && Math.abs(B[q]) >= thr * 0.5).length, calls = (B.itmc + B.atmc + B.otmc) / 3, puts = (B.itmp + B.atmp + B.otmp) / 3;
+        if (e) return ag >= 4 ? { l: 'CONFIRMS', c: 'ok', n: ag, d: ag + ' / 6 buckets drift ' + (e > 0 ? 'up' : 'down') + ' with the regime' } : ag <= 1 ? { l: 'CONTRADICTS', c: 'hard', n: ag, d: 'only ' + ag + ' / 6 buckets agree with the regime direction' } : { l: 'MIXED', c: 'soft', n: ag, d: ag + ' / 6 buckets agree' };
+        return B.net > thr * 2 ? { l: 'LEANS BULLISH', c: 'ok', n: 0, d: 'net drift ' + fx(B.net, 1) + ' bp: early upside confirmation' } : B.net < -thr * 2 ? { l: 'LEANS BEARISH', c: 'hard', n: 0, d: 'net drift ' + fx(B.net, 1) + ' bp: early downside confirmation' } : { l: 'NEUTRAL', c: 'off', n: 0, d: 'net drift ' + fx(B.net, 1) + ' bp: no directional lean (calls ' + fx(calls, 1) + ' / puts ' + fx(puts, 1) + ')' };
     }
         function recompute() {   // everything that depends on STRICTNESS
         const D = S.D, s = S.s; D.X = []; D.Y = []; D.P = []; D.act = []; let prev = [0.25, 0.25, 0.25, 0.25];
@@ -81,13 +91,12 @@
             '<div class="vt-rg-bar"><span class="vt-rg-btns"><button type="button" id="vt-rg-prev">-1</button><button type="button" id="vt-rg-next">+1</button><button type="button" id="vt-rg-last">LATEST</button></span>' +
             '<label class="vt-rg-grow">Bar <input type="range" id="vt-rg-scrub" min="1" max="' + N + '" value="' + N + '"><b id="vt-rg-barn">240 / 240</b></label>' +
             '<label>Strictness <input type="range" id="vt-rg-str" min="0.70" max="1.40" step="0.05" value="1.00"><b id="vt-rg-strv">1.00x</b></label>' +
-            '<label>Drift <select id="vt-rg-bk">' + BUCK.map(b => '<option value="' + b[0] + '">' + b[1] + '</option>').join('') + '</select></label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-vec" checked> Vectors</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-trail" checked> Trail</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-spark" checked> Sparklines</label></div>' +
+            '<label class="vt-rg-chk"><input type="checkbox" id="vt-rg-vec" checked> Vectors</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-trail" checked> Trail</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-spark" checked> Sparklines</label></div>' +
             '<div class="vt-rg-models"><div class="vt-rg-model"><div class="vt-rg-mh"><b>MODEL 01</b> 2D Dealer Convexity &amp; Volatility Phase Manifold</div><div class="vt-rg-cw" id="vt-rg-w1"><canvas id="vt-rg-c1"></canvas><div class="vt-rg-tip" id="vt-rg-tip" hidden></div></div></div>' +
             '<div class="vt-rg-model"><div class="vt-rg-mh"><b>MODEL 02</b> Multi-Variable Regime Shift Matrix &amp; Gamma-Flip Ribbon</div><div class="vt-rg-cw" id="vt-rg-w2"><canvas id="vt-rg-c2"></canvas></div></div></div>' +
             '<div class="vt-rg-deck"><div class="vt-rg-col" id="vt-rg-d1"></div><div class="vt-rg-col" id="vt-rg-d2"></div><div class="vt-rg-col" id="vt-rg-d3"></div></div>';
         const $ = id => r.querySelector('#' + id), set = i => { S.idx = clamp(i, 0, N - 1); S.follow = S.idx === N - 1; render(); };
         $('vt-rg-prev').addEventListener('click', () => set(S.idx - 1)); $('vt-rg-next').addEventListener('click', () => set(S.idx + 1)); $('vt-rg-last').addEventListener('click', () => set(N - 1)); $('vt-rg-scrub').addEventListener('input', e => set(+e.target.value - 1));
-        $('vt-rg-bk').addEventListener('change', e => { S.bk = e.target.value; render(); });
         $('vt-rg-str').addEventListener('input', e => { S.s = +e.target.value; recompute(); render(); });
         [['vt-rg-vec', 'vec'], ['vt-rg-trail', 'trail'], ['vt-rg-spark', 'spark']].forEach(([id, k]) => $(id).addEventListener('change', e => { S[k] = e.target.checked; render(); }));
         const c1 = $('vt-rg-c1'), c2 = $('vt-rg-c2');
@@ -98,7 +107,7 @@
         c2.addEventListener('mousedown', e => { S.drag = true; px2(e); }); window.addEventListener('mouseup', () => { S.drag = false; }); window.addEventListener('mousemove', e => { if (S.drag) px2(e); });
         window.addEventListener('resize', () => render()); if (window.ResizeObserver) new ResizeObserver(() => render()).observe($('vt-rg-w1'));
     }
-    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 0.92), 380, 500), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
+    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 0.95), 400, 540), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
     const MONO = '10px "JetBrains Mono", ui-monospace, monospace', MONOB = '700 10px "JetBrains Mono", ui-monospace, monospace', BG = '#05070A', PN = '#080B10', LN = '#1b222c', TX = '#8a93a0';
 
     // ---- Model 01
@@ -133,7 +142,7 @@
     // ---- Model 02
     function draw2() {
         if (!S.D) return; const { g, w, h } = cvs('vt-rg-c2'), D = S.D, a = S.idx, x0 = 78, x1 = w - 8, px = t => x0 + t / (N - 1) * (x1 - x0), cw = (x1 - x0) / N + 0.4; g.fillStyle = PN; g.fillRect(0, 0, w, h);
-        const aY = 6, aH = 22, pY = aY + aH + 3, pH = 30, cH = Math.max(70, Math.round(h * 0.22)), cY = h - 20 - cH, bY = pY + pH + 16, dH = 3 * 15, bH = cY - 14 - bY - dH - 22, rh = bH / 8, dY = bY + bH + 20; g.font = MONO; g.textBaseline = 'middle';
+        const aY = 6, aH = 22, pY = aY + aH + 3, pH = 30, cH = Math.max(70, Math.round(h * 0.22)), cY = h - 20 - cH, bY = pY + pH + 16, dH = 7 * 12, bH = cY - 14 - bY - dH - 22, rh = bH / 8, dY = bY + bH + 20; g.font = MONO; g.textBaseline = 'middle';
         // Track A
         g.fillStyle = TX; g.textAlign = 'left'; g.fillText('REGIME', 6, aY + aH / 2); g.fillText('POSTERIOR', 6, pY + pH / 2);
         for (let t = 0; t < N; t++) { g.fillStyle = REG[D.act[t]].c; g.fillRect(px(t) - 0.2, aY, cw, aH); let yy = pY + pH; D.P[t].forEach((p, k) => { const hh = p * pH; yy -= hh; g.fillStyle = REG[k].c; g.globalAlpha = 0.85; g.fillRect(px(t) - 0.2, yy, cw, hh); }); g.globalAlpha = 1; }
@@ -144,11 +153,12 @@
             if (S.spark) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); for (let t = 0; t < N; t++) { const y = bY + (i + 0.5) * rh - clamp(D.z[k][t], -3, 3) / 3 * (rh / 2 - 2); if (!t) g.moveTo(px(t), y); else { g.lineTo(px(t), g.__ly); g.lineTo(px(t), y); } g.__ly = y; } g.stroke(); } });
         g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; for (let t = 1; t < N; t++) if (D.chg[t]) { const x = Math.round(px(t)) + 0.5; g.beginPath(); g.moveTo(x, bY); g.lineTo(x, bY + bH); g.stroke(); }
         g.textAlign = 'right'; g.fillStyle = '#fff'; KEYS.forEach((k, i) => { /* active z readout lives in the deck; keep matrix clean */ });
-        // Track D: directional bias - net drift (bp) of the chosen bucket per session (overnight / daily / intraday) as diverging strips + step line; the label carries the active-bar value
-        const bkl = BUCK.find(q => q[0] === S.bk)[1]; g.fillStyle = TX; g.textAlign = 'left'; g.fillText('DRIFT BIAS · ' + bkl + ' (bp)', 6, dY - 9);
-        SESS.forEach(([sk, sl], i) => { const y = dY + i * 15; g.fillStyle = TX; g.textAlign = 'left'; g.fillText(sl.slice(0, 5) + ' ' + fx(D.bias[a][sk][S.bk], 1), 6, y + 7);
-            for (let t = 0; t < N; t++) { const v = D.bias[t][sk][S.bk], al = clamp(Math.abs(v) / 6, 0, 1) * 0.9 + 0.05; g.fillStyle = v >= 0 ? 'rgba(0,230,118,' + al + ')' : 'rgba(255,23,68,' + al + ')'; g.fillRect(px(t) - 0.2, y + 1, cw, 13); }
-            if (S.spark) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.beginPath(); let ly = 0; for (let t = 0; t < N; t++) { const yy = y + 7.5 - clamp(D.bias[t][sk][S.bk], -6, 6) / 6 * 5.5; if (!t) g.moveTo(px(t), yy); else { g.lineTo(px(t), ly); g.lineTo(px(t), yy); } ly = yy; } g.stroke(); } });
+        // Track D: option-chain drift bias (add-on confirmation): net drift (bp) of ITM / ATM / OTM calls and puts as diverging strips; labels carry the active-bar value
+        const cf = confirm(a); g.fillStyle = TX; g.textAlign = 'left'; g.fillText('DRIFT BIAS (bp) · ITM / ATM / OTM calls & puts', 6, dY - 9); g.textAlign = 'right'; g.fillStyle = { ok: '#00E676', hard: '#FF1744', soft: '#FFAB00', off: TX }[cf.c]; g.font = MONOB; g.fillText(cf.l, x1, dY - 9); g.font = MONO;
+        BUCK.forEach(([bk, bl], i) => { const y = dY + i * 12; g.fillStyle = bk === 'net' ? '#e6edf3' : TX; g.textAlign = 'left'; g.fillText(bl.replace(' CALLS', ' C').replace(' PUTS', ' P').replace('NET DRIFT', 'NET') + ' ' + fx(D.bias[a][bk], 1), 6, y + 5.5);
+            for (let t = 0; t < N; t++) { const v = D.bias[t][bk], al = clamp(Math.abs(v) / 6, 0, 1) * 0.9 + 0.05; g.fillStyle = v >= 0 ? 'rgba(0,230,118,' + al + ')' : 'rgba(255,23,68,' + al + ')'; g.fillRect(px(t) - 0.2, y + 0.5, cw, 10.5); }
+            if (S.spark) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.beginPath(); let ly = 0; for (let t = 0; t < N; t++) { const yy = y + 5.75 - clamp(D.bias[t][bk], -6, 6) / 6 * 4.5; if (!t) g.moveTo(px(t), yy); else { g.lineTo(px(t), ly); g.lineTo(px(t), yy); } ly = yy; } g.stroke(); }
+            if (bk === 'net') { g.strokeStyle = '#3a4552'; g.beginPath(); g.moveTo(x0, y + 11.5); g.lineTo(x1, y + 11.5); g.stroke(); } });
         // Track C
         g.fillStyle = TX; g.textAlign = 'left'; g.fillText('SPOT', 6, cY + 8); g.fillText('G-FLIP', 6, cY + 22); const all = D.spot.concat(D.flip), lo = Math.min(...all), hi = Math.max(...all), py = v => cY + 4 + (hi - v) / (hi - lo || 1) * (cH - 8);
         g.strokeStyle = LN; g.strokeRect(x0 + 0.5, cY + 0.5, x1 - x0, cH);
@@ -164,9 +174,10 @@
     function deck() {
         const D = S.D, a = S.idx, k = D.act[a], R = REG[k], P = D.P[a], s = S.s, d1 = document.getElementById('vt-rg-d1'), d2 = document.getElementById('vt-rg-d2'), d3 = document.getElementById('vt-rg-d3'), dec = D.dec;
         const lead = KEYS.filter(q => role(q, a) === 'LEADING SHIFT').map(q => LAB[q]), above = D.raw.gFlipPct[a] >= 0, since = (() => { let n = 1; while (a - n >= 0 && D.act[a - n] === k) n++; return n; })();
-        const synth = { 0: 'Dealers are net long gamma and spot sits ' + Math.abs(D.raw.gFlipPct[a]).toFixed(2) + '% above the flip: moves are damped and dips are bought.', 1: 'Vol is compressed and gamma is positive: spot is pinned near the flip with realised vol under implied.', 2: 'Spot is ' + (above ? 'above' : 'below') + ' the flip by ' + Math.abs(D.raw.gFlipPct[a]).toFixed(2) + '% with speed destabilising: the gamma sign can change on a small move.', 3: 'Dealers are net short gamma below the flip with vol and skew bid: hedging amplifies moves (cascade risk).' }[k];
+        const CF = confirm(a), synth = { 0: 'Dealers are net long gamma and spot sits ' + Math.abs(D.raw.gFlipPct[a]).toFixed(2) + '% above the flip: moves are damped and dips are bought.', 1: 'Vol is compressed and gamma is positive: spot is pinned near the flip with realised vol under implied.', 2: 'Spot is ' + (above ? 'above' : 'below') + ' the flip by ' + Math.abs(D.raw.gFlipPct[a]).toFixed(2) + '% with speed destabilising: the gamma sign can change on a small move.', 3: 'Dealers are net short gamma below the flip with vol and skew bid: hedging amplifies moves (cascade risk).' }[k];
         d1.innerHTML = '<div class="vt-rg-ch">ACTIVE REGIME · BAR ' + (a + 1) + '</div><div class="vt-rg-banner" style="border-color:' + R.c + ';color:' + R.c + '"><b>' + R.k + '</b><span>' + R.d + '</span></div><div class="vt-rg-conf">POSTERIOR <b>' + (P[k] * 100).toFixed(0) + '%</b> · held ' + since + ' bar' + (since > 1 ? 's' : '') + '</div>' +
             '<div class="vt-rg-pbars">' + REG.map((r, i) => '<div><span style="color:' + r.c + '">' + r.k + '</span><i><u style="width:' + (P[i] * 100).toFixed(0) + '%;background:' + r.c + '"></u></i><em>' + (P[i] * 100).toFixed(0) + '%</em></div>').join('') + '</div>' +
+            '<div class="vt-rg-trg ' + CF.c + '"><i>OPTION-CHAIN BIAS · REGIME CONFIRMATION</i><b>' + CF.l + '</b><span>' + CF.d + '</span></div>' +
             '<div class="vt-rg-syn"><i>SHIFT SYNTHESIS</i>' + synth + (lead.length ? ' Leading shift: ' + lead.join(', ') + '.' : ' No variable is leading a shift.') + ' <span>(strictness ' + s.toFixed(2) + 'x)</span></div>';
         const rows = KEYS.map(q => { const v = D.val[q][a], dv = v - D.val[q][Math.max(0, a - 5)], z = D.z[q][a], ro = role(q, a); return '<tr><th>' + LAB[q] + '</th><td>' + fv(q, v) + '</td><td class="' + (dv >= 0 ? 'p' : 'n') + '">' + (q === 'gFlipPct' ? fx(dv, 2) + '%' : q === 'speedPct' ? fx(dv, 0) : fx(dv, 2)) + '</td><td class="' + (z >= 0 ? 'p' : 'n') + '">' + fx(z) + '</td><td><span class="vt-rg-role r' + ro.split(' ')[0] + '">' + ro + '</span></td></tr>'; }).join('');
         d2.innerHTML = '<div class="vt-rg-ch">8-VARIABLE SHIFT TABLE</div><table class="vt-rg-t"><thead><tr><th></th><th>VALUE</th><th>Δ5B</th><th>Z-SCORE</th><th>SHIFT ROLE</th></tr></thead><tbody>' + rows + '</tbody></table>';
@@ -182,6 +193,6 @@
     function sync(force) { const sc = scopeNow(); if (force || sc.key !== S.key) { reset(sc); derive(); render(); } }
     function tick() { gstep(); derive(); S.idx = S.follow ? N - 1 : Math.max(0, S.idx - 1); render(); }
     function init() { if (!root()) return; dom(); reset(scopeNow()); derive(); render(); setInterval(() => { if (!document.hidden) tick(); }, 2500); }
-    window.VT_REGIME = { state: S, render, tick, sync, post, role, biasAt, KEYS, REG, N };
+    window.VT_REGIME = { state: S, render, tick, sync, post, role, biasAt, confirm, BUCK, KEYS, REG, N };
     window.addEventListener('DOMContentLoaded', () => { init(); if (window.VT_SCOPE && VT_SCOPE.onChange) VT_SCOPE.onChange(() => sync()); });
 })();
