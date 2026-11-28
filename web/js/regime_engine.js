@@ -57,7 +57,7 @@
     const BUCK = [['net', 'NET DRIFT'], ['itmc', 'ITM CALLS'], ['atmc', 'ATM CALLS'], ['otmc', 'OTM CALLS'], ['itmp', 'ITM PUTS'], ['atmp', 'ATM PUTS'], ['otmp', 'OTM PUTS']];
     const biasAt = t => (S.D.bias && S.D.bias[t]) || biasCalc(t);
     function biasCalc(t) {
-        const D = S.D, z = k => D.z[k][t], nz = j => Math.sin((D.abs0 + t) * 12.9898 + j * 37.719) * 0.12, o = {};
+        const D = S.D, z = k => D.z[k][t], ab = D.abs0 + t, nz = j => 0.45 * (0.9 * Math.sin(ab / (9 + 3 * j) + j * 1.7) + 0.6 * Math.sin(ab / (4 + j) + j * 0.9)), o = {};
         o.itmc = 0.5 * z('oiFlow') + 0.3 * z('netGex') + 0.2 * z('gFlipPct') + nz(1);                 // deep ITM: delta-dominated, follows positioning and dealer gamma sign
         o.atmc = 0.4 * z('netGex') + 0.3 * z('gFlipPct') + 0.2 * z('oiFlow') + 0.1 * z('vanna') + nz(2);   // ATM: gamma-dominated
         o.otmc = 0.4 * z('rr25Z') + 0.3 * z('oiFlow') + 0.2 * z('vanna') + 0.1 * z('speedPct') + nz(3);    // OTM calls: skew / convexity demand
@@ -107,19 +107,19 @@
         c2.addEventListener('mousedown', e => { S.drag = true; px2(e); }); window.addEventListener('mouseup', () => { S.drag = false; }); window.addEventListener('mousemove', e => { if (S.drag) px2(e); });
         window.addEventListener('resize', () => render()); if (window.ResizeObserver) new ResizeObserver(() => render()).observe($('vt-rg-w1'));
     }
-    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 0.95), 400, 540), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
+    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 1.2), 640, 720), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
     const MONO = '10px "JetBrains Mono", ui-monospace, monospace', MONOB = '700 10px "JetBrains Mono", ui-monospace, monospace', BG = '#05070A', PN = '#080B10', LN = '#1b222c', TX = '#8a93a0';
 
     // ---- Model 01
     const XR = [-3.5, 3.5], YR = [-2.5, 3.5];
-    function geo1(w, h) { const L = 34, R = 10, T = 10, B = 24; return { L, R, T, B, tx: x => L + (x - XR[0]) / (XR[1] - XR[0]) * (w - L - R), ty: y => T + (YR[1] - y) / (YR[1] - YR[0]) * (h - T - B), w, h }; }
+    function geo1(w, h) { const L = 34, R = 10, T = 12, B = 38; return { L, R, T, B, tx: x => L + (x - XR[0]) / (XR[1] - XR[0]) * (w - L - R), ty: y => T + (YR[1] - y) / (YR[1] - YR[0]) * (h - T - B), w, h }; }
     function draw1() {
         if (!S.D) return; const { g, w, h } = cvs('vt-rg-c1'), G = geo1(w, h), D = S.D, a = S.idx; g.fillStyle = PN; g.fillRect(0, 0, w, h);
         for (let x = XR[0]; x < XR[1] - 1e-9; x += 0.25) for (let y = YR[0]; y < YR[1] - 1e-9; y += 0.25) { const p = post(x + 0.125, y + 0.125, x < 0 ? -1 : 1, y > 1.2 ? 90 : 40, S.s), k = p.indexOf(Math.max(...p)); g.fillStyle = REG[k].c + '1f'; g.fillRect(G.tx(x), G.ty(y + 0.25), G.tx(x + 0.25) - G.tx(x) + 0.6, G.ty(y) - G.ty(y + 0.25) + 0.6); }
         g.lineWidth = 1; g.font = MONO; g.fillStyle = TX; g.textBaseline = 'middle';
         for (let x = Math.ceil(XR[0] * 2) / 2; x <= XR[1]; x += 0.5) { const px = Math.round(G.tx(x)) + 0.5; g.strokeStyle = x === 0 ? '#c9d1db' : LN; g.beginPath(); g.moveTo(px, G.T); g.lineTo(px, h - G.B); g.stroke(); if (x % 1 === 0) { g.textAlign = 'center'; g.fillText(x.toFixed(0), px, h - G.B + 10); } }
         for (let y = Math.ceil(YR[0] * 2) / 2; y <= YR[1]; y += 0.5) { const py = Math.round(G.ty(y)) + 0.5; g.strokeStyle = y === 0 ? '#c9d1db' : LN; g.beginPath(); g.moveTo(G.L, py); g.lineTo(w - G.R, py); g.stroke(); if (y % 1 === 0) { g.textAlign = 'right'; g.fillText(y.toFixed(0), G.L - 5, py); } }
-        g.textAlign = 'center'; g.fillStyle = TX; g.fillText('X  structural dealer convexity  (negative gamma  ←  →  positive gamma)', G.L + (w - G.L - G.R) / 2, h - 6);
+        g.textAlign = 'center'; g.fillStyle = TX; g.fillText('X  structural dealer convexity  (negative gamma  ←  →  positive gamma)', G.L + (w - G.L - G.R) / 2, h - 9);
         g.save(); g.translate(9, G.T + (h - G.T - G.B) / 2); g.rotate(-Math.PI / 2); g.fillText('Y  vol / instability', 0, 0); g.restore();
         // zone captions
         g.font = MONOB; [[2.0, -2.15, 0], [1.0, -2.15, 1], [0, 3.15, 2], [-2.2, 3.15, 3]].forEach(([x, y, k]) => { g.fillStyle = REG[k].c; g.textAlign = 'center'; g.fillText(REG[k].k, G.tx(x), G.ty(y)); });
@@ -142,7 +142,7 @@
     // ---- Model 02
     function draw2() {
         if (!S.D) return; const { g, w, h } = cvs('vt-rg-c2'), D = S.D, a = S.idx, x0 = 78, x1 = w - 8, px = t => x0 + t / (N - 1) * (x1 - x0), cw = (x1 - x0) / N + 0.4; g.fillStyle = PN; g.fillRect(0, 0, w, h);
-        const aY = 6, aH = 22, pY = aY + aH + 3, pH = 30, cH = Math.max(70, Math.round(h * 0.22)), cY = h - 20 - cH, bY = pY + pH + 16, dH = 104, bH = cY - 14 - bY - dH - 22, rh = bH / 8, dY = bY + bH + 20; g.font = MONO; g.textBaseline = 'middle';
+        const aY = 8, aH = 26, pY = aY + aH + 4, pH = 40, bY = pY + pH + 30, rh = 24, bH = 8 * rh, dY = bY + bH + 38, dH = 156, cY = dY + dH + 30, cH = Math.max(80, h - 22 - cY); g.font = MONO; g.textBaseline = 'middle';
         // Track A
         g.fillStyle = TX; g.textAlign = 'left'; g.fillText('REGIME', 6, aY + aH / 2); g.fillText('POSTERIOR', 6, pY + pH / 2);
         for (let t = 0; t < N; t++) { g.fillStyle = REG[D.act[t]].c; g.fillRect(px(t) - 0.2, aY, cw, aH); let yy = pY + pH; D.P[t].forEach((p, k) => { const hh = p * pH; yy -= hh; g.fillStyle = REG[k].c; g.globalAlpha = 0.85; g.fillRect(px(t) - 0.2, yy, cw, hh); }); g.globalAlpha = 1; }
@@ -154,13 +154,15 @@
         g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; for (let t = 1; t < N; t++) if (D.chg[t]) { const x = Math.round(px(t)) + 0.5; g.beginPath(); g.moveTo(x, bY); g.lineTo(x, bY + bH); g.stroke(); }
         g.textAlign = 'right'; g.fillStyle = '#fff'; KEYS.forEach((k, i) => { /* active z readout lives in the deck; keep matrix clean */ });
         // Track D: option-chain drift bias (add-on confirmation): net drift (bp) of ITM / ATM / OTM calls and puts as diverging strips; labels carry the active-bar value
-        const cf = confirm(a); g.fillStyle = TX; g.textAlign = 'left'; g.fillText('DRIFT BIAS (bp) · ITM / ATM / OTM calls & puts', 6, dY - 7); g.textAlign = 'right'; g.fillStyle = { ok: '#00E676', hard: '#FF1744', soft: '#FFAB00', off: TX }[cf.c]; g.font = MONOB; g.fillText(cf.l, x1, dY - 7); g.font = MONO;
-        const LC = { net: '#ffffff', itmc: '#00E676', atmc: '#69F0AE', otmc: '#B9F6CA', itmp: '#FF1744', atmp: '#FF6E40', otmp: '#FFAB91' }, LD = { net: [], itmc: [], atmc: [5, 3], otmc: [1.5, 3], itmp: [], atmp: [5, 3], otmp: [1.5, 3] };
-        const py0 = dY + 14, ph = dH - 16, mx = Math.max(3, ...BUCK.map(([bk]) => Math.max(...D.bias.map(q => Math.abs(q[bk]))))) * 1.05, byy = v => py0 + ph / 2 - v / mx * (ph / 2);
-        g.strokeStyle = LN; g.strokeRect(x0 + 0.5, py0 + 0.5, x1 - x0, ph); g.strokeStyle = '#3a4552'; g.beginPath(); g.moveTo(x0, Math.round(byy(0)) + 0.5); g.lineTo(x1, Math.round(byy(0)) + 0.5); g.stroke();
-        g.font = '9px "JetBrains Mono", monospace'; g.fillStyle = TX; g.textAlign = 'left'; g.fillText('+' + mx.toFixed(0), 6, py0 + 5); g.fillText('0', 6, byy(0)); g.fillText('−' + mx.toFixed(0), 6, py0 + ph - 4);
-        BUCK.slice().reverse().forEach(([bk]) => { g.strokeStyle = LC[bk]; g.setLineDash(LD[bk]); g.lineWidth = bk === 'net' ? 2 : 1.1; g.globalAlpha = bk === 'net' ? 1 : 0.85; g.beginPath(); D.bias.forEach((q, t) => { t ? g.lineTo(px(t), byy(q[bk])) : g.moveTo(px(t), byy(q[bk])); }); g.stroke(); }); g.setLineDash([]); g.lineWidth = 1; g.globalAlpha = 1;
-        g.font = '8px "JetBrains Mono", monospace'; let lx = x0; BUCK.forEach(([bk, bl]) => { const t = bl.replace(' CALLS', ' C').replace(' PUTS', ' P').replace('NET DRIFT', 'NET') + ' ' + fx(D.bias[a][bk], 1), w = g.measureText(t).width + 12; g.strokeStyle = LC[bk]; g.setLineDash(LD[bk]); g.lineWidth = bk === 'net' ? 2 : 1.3; g.beginPath(); g.moveTo(lx, dY + 5); g.lineTo(lx + 8, dY + 5); g.stroke(); g.setLineDash([]); g.lineWidth = 1; g.fillStyle = '#c9d1db'; g.fillText(t, lx + 10, dY + 5); lx += w; });
+        const cf = confirm(a); g.fillStyle = TX; g.textAlign = 'left'; g.fillText('CUMULATIVE DRIFT BIAS (bp) · ITM / ATM / OTM calls & puts vs PRICE (rescaled)', 6, dY - 14); g.textAlign = 'right'; g.fillStyle = { ok: '#00E676', hard: '#FF1744', soft: '#FFAB00', off: TX }[cf.c]; g.font = MONOB; g.fillText(cf.l, x1, dY - 14); g.font = MONO;
+        const LC = { net: '#3D7BFF', itmc: '#00E676', atmc: '#1DE9B6', otmc: '#C6FF00', itmp: '#FF1744', atmp: '#FF6E40', otmp: '#FF80AB', px: '#FFFFFF' };
+        // cumulative net drift per bucket (bp) from the window start, plus the ticker's own price action (% change, rescaled onto the same axis); one smooth line each
+        const cum = {}; BUCK.forEach(([bk]) => { let c = 0; cum[bk] = D.bias.map(q => (c += q[bk])); }); const pe = D.spot.map(v => (v / D.spot[0] - 1) * 1e4), dm = Math.max(1, ...BUCK.map(([bk]) => Math.max(...cum[bk].map(Math.abs)))), pm = Math.max(1, ...pe.map(Math.abs)), pk = dm / pm; cum.px = pe.map(v => v * pk);
+        const allv = [0].concat(...BUCK.map(([bk]) => cum[bk]), cum.px), dlo = Math.min(...allv), dhi = Math.max(...allv), dpad = (dhi - dlo) * 0.06 || 1, py0 = dY + 20, ph = dH - 22, byy = v => py0 + (dhi + dpad - v) / (dhi - dlo + 2 * dpad) * ph;
+        g.strokeStyle = LN; g.strokeRect(x0 + 0.5, py0 + 0.5, x1 - x0, ph); for (let q = 0; q <= 4; q++) { const gv = dlo + (dhi - dlo) * q / 4; g.strokeStyle = '#10151c'; g.beginPath(); g.moveTo(x0, Math.round(byy(gv)) + 0.5); g.lineTo(x1, Math.round(byy(gv)) + 0.5); g.stroke(); } g.strokeStyle = '#3a4552'; g.beginPath(); g.moveTo(x0, Math.round(byy(0)) + 0.5); g.lineTo(x1, Math.round(byy(0)) + 0.5); g.stroke();
+        g.font = '9px "JetBrains Mono", monospace'; g.fillStyle = TX; g.textAlign = 'left'; g.fillText(fx(dhi, 0), 6, clamp(byy(dhi), py0 + 6, py0 + ph - 6)); g.fillText('0', 6, byy(0)); g.fillText(fx(dlo, 0), 6, clamp(byy(dlo), py0 + 6, py0 + ph - 5));
+        g.lineJoin = 'round'; ['otmp', 'atmp', 'itmp', 'otmc', 'atmc', 'itmc', 'net', 'px'].forEach(bk => { g.strokeStyle = LC[bk]; g.lineWidth = bk === 'net' || bk === 'px' ? 2.2 : 1.6; g.globalAlpha = bk === 'net' || bk === 'px' ? 1 : 0.9; g.beginPath(); cum[bk].forEach((v, t) => { t ? g.lineTo(px(t), byy(v)) : g.moveTo(px(t), byy(v)); }); g.stroke(); g.globalAlpha = 1; g.fillStyle = LC[bk]; g.beginPath(); g.arc(px(a), byy(cum[bk][a]), 2.6, 0, 6.2832); g.fill(); }); g.lineWidth = 1;
+        g.font = '8.5px "JetBrains Mono", monospace'; let lx = x0, ly = dY + 5; BUCK.concat([['px', 'PRICE']]).forEach(([bk, bl]) => { const val = bk === 'px' ? fx(pe[a] / 100, 2) + '%' : fx(cum[bk][a], 0), t = bl.replace(' CALLS', ' C').replace(' PUTS', ' P').replace('NET DRIFT', 'NET') + ' ' + val, w = g.measureText(t).width + 16; if (lx + w > x1 + 6) { lx = x0; ly += 12; } g.strokeStyle = LC[bk]; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 9, ly); g.stroke(); g.lineWidth = 1; g.fillStyle = '#c9d1db'; g.textAlign = 'left'; g.fillText(t, lx + 12, ly); lx += w; });
         // Track C
         g.fillStyle = TX; g.textAlign = 'left'; g.fillText('SPOT', 6, cY + 8); g.fillText('G-FLIP', 6, cY + 22); const all = D.spot.concat(D.flip), lo = Math.min(...all), hi = Math.max(...all), py = v => cY + 4 + (hi - v) / (hi - lo || 1) * (cH - 8);
         g.strokeStyle = LN; g.strokeRect(x0 + 0.5, cY + 0.5, x1 - x0, cH);
