@@ -440,3 +440,4 @@ T2-5 hedging, T2-6 vol/risk, T2-7 multibook_v1, T2-8 scoped LLM layer, cross-boo
 - Drift filters: ITM/ATM/OTM calls and puts are now selectable chips; only the selected buckets are plotted and used for the net drift and the regime confirmation. Model 02 rows are spaced out vertically and both models are drawn larger.
 - Drift filter chips now live inside the cumulative-drift area of Model 02; Model 02 / Model 01 enlarged (canvas ~1000 px tall, bigger fonts, regime strip 44 px, posterior 72 px, matrix rows 40 px).
 - Model 01 is shorter: its card ends level with the bottom of Model 02's cumulative drift plot.
+- Layout: manifold (Model 01) now ends where Model 02's cumulative drift area begins; the ACTIVE REGIME card (regime banner, posterior bars, option-chain confirmation, synthesis) sits under it filling the column; persistence + the three trigger boxes form a full-width row below.
