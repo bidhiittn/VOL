@@ -89,13 +89,14 @@
     // ---- DOM
     function dom() {
         const r = root(); if (!r || r.dataset.built) return; r.dataset.built = '1';
+const CHIPS = '<span class="vt-rg-flt" id="vt-rg-flt"><i>DRIFT FILTER</i>' + BUCK.slice(1).map(b => '<button type="button" class="on" data-f="' + b[0] + '">' + b[1].replace(' CALLS', ' C').replace(' PUTS', ' P') + '</button>').join('') + '</span>';
         r.innerHTML = '<div class="vt-section-header"><h2>Structural Market Regime Engine</h2><span class="vt-section-sub">8-variable dual-2D regime model + directional bias · <span id="vt-rg-scope"></span> · <b class="vt-rg-syn">synthetic series, running live</b></span></div>' +
             '<div class="vt-rg-bar"><span class="vt-rg-btns"><button type="button" id="vt-rg-prev">-1</button><button type="button" id="vt-rg-next">+1</button><button type="button" id="vt-rg-last">LATEST</button></span>' +
             '<label class="vt-rg-grow">Bar <input type="range" id="vt-rg-scrub" min="1" max="' + N + '" value="' + N + '"><b id="vt-rg-barn">240 / 240</b></label>' +
             '<label>Strictness <input type="range" id="vt-rg-str" min="0.70" max="1.40" step="0.05" value="1.00"><b id="vt-rg-strv">1.00x</b></label>' +
-            '<span class="vt-rg-flt" id="vt-rg-flt"><i>DRIFT FILTER</i>' + BUCK.slice(1).map(b => '<button type="button" class="on" data-f="' + b[0] + '">' + b[1].replace(' CALLS', ' C').replace(' PUTS', ' P') + '</button>').join('') + '</span><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-vec" checked> Vectors</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-trail" checked> Trail</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-spark" checked> Sparklines</label></div>' +
+            '<label class="vt-rg-chk"><input type="checkbox" id="vt-rg-vec" checked> Vectors</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-trail" checked> Trail</label><label class="vt-rg-chk"><input type="checkbox" id="vt-rg-spark" checked> Sparklines</label></div>' +
             '<div class="vt-rg-models"><div class="vt-rg-model"><div class="vt-rg-mh"><b>MODEL 01</b> 2D Dealer Convexity &amp; Volatility Phase Manifold</div><div class="vt-rg-cw" id="vt-rg-w1"><canvas id="vt-rg-c1"></canvas><div class="vt-rg-tip" id="vt-rg-tip" hidden></div></div></div>' +
-            '<div class="vt-rg-model"><div class="vt-rg-mh"><b>MODEL 02</b> Multi-Variable Regime Shift Matrix &amp; Gamma-Flip Ribbon</div><div class="vt-rg-cw" id="vt-rg-w2"><canvas id="vt-rg-c2"></canvas></div></div></div>' +
+            '<div class="vt-rg-model"><div class="vt-rg-mh"><b>MODEL 02</b> Multi-Variable Regime Shift Matrix &amp; Gamma-Flip Ribbon</div><div class="vt-rg-cw" id="vt-rg-w2"><canvas id="vt-rg-c2"></canvas>' + CHIPS + '</div></div></div>' +
             '<div class="vt-rg-deck"><div class="vt-rg-col" id="vt-rg-d1"></div><div class="vt-rg-col" id="vt-rg-d3"></div></div>';
         const $ = id => r.querySelector('#' + id), set = i => { S.idx = clamp(i, 0, N - 1); S.follow = S.idx === N - 1; render(); };
         $('vt-rg-prev').addEventListener('click', () => set(S.idx - 1)); $('vt-rg-next').addEventListener('click', () => set(S.idx + 1)); $('vt-rg-last').addEventListener('click', () => set(N - 1)); $('vt-rg-scrub').addEventListener('input', e => set(+e.target.value - 1));
@@ -110,7 +111,7 @@
         c2.addEventListener('mousedown', e => { S.drag = true; px2(e); }); window.addEventListener('mouseup', () => { S.drag = false; }); window.addEventListener('mousemove', e => { if (S.drag) px2(e); });
         window.addEventListener('resize', () => render()); if (window.ResizeObserver) new ResizeObserver(() => render()).observe($('vt-rg-w1'));
     }
-    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 1.55), 820, 920), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
+    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 1.85), 980, 1060), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
     const MONO = '10px "JetBrains Mono", ui-monospace, monospace', MONOB = '700 10px "JetBrains Mono", ui-monospace, monospace', BG = '#05070A', PN = '#080B10', LN = '#1b222c', TX = '#8a93a0';
 
     // ---- Model 01
@@ -144,8 +145,8 @@
 
     // ---- Model 02
     function draw2() {
-        if (!S.D) return; const { g, w, h } = cvs('vt-rg-c2'), D = S.D, a = S.idx, x0 = 108, x1 = w - 10, px = t => x0 + t / (N - 1) * (x1 - x0), cw = (x1 - x0) / N + 0.4; g.fillStyle = PN; g.fillRect(0, 0, w, h);
-        const aY = 10, aH = 32, pY = aY + aH + 6, pH = 58, bY = pY + pH + 44, rh = 34, bH = 8 * rh, dY = bY + bH + 48, dH = 190, cY = dY + dH + 34, cH = Math.max(110, h - 24 - cY); g.font = MONO; g.textBaseline = 'middle';
+        if (!S.D) return; const { g, w, h } = cvs('vt-rg-c2'), D = S.D, a = S.idx, x0 = 120, x1 = w - 12, px = t => x0 + t / (N - 1) * (x1 - x0), cw = (x1 - x0) / N + 0.4; g.fillStyle = PN; g.fillRect(0, 0, w, h);
+        const aY = 12, aH = 44, pY = aY + aH + 6, pH = 72, bY = pY + pH + 46, rh = 40, bH = 8 * rh, dY = bY + bH + 56, dH = 246, cY = dY + dH + 34, cH = Math.max(130, h - 28 - cY); g.font = '11px "JetBrains Mono", ui-monospace, monospace'; g.textBaseline = 'middle';
         // Track A
         g.fillStyle = TX; g.textAlign = 'left'; g.fillText('REGIME', 6, aY + aH / 2); g.fillText('POSTERIOR', 6, pY + pH / 2);
         for (let t = 0; t < N; t++) { g.fillStyle = REG[D.act[t]].c; g.fillRect(px(t) - 0.2, aY, cw, aH); let yy = pY + pH; D.P[t].forEach((p, k) => { const hh = p * pH; yy -= hh; g.fillStyle = REG[k].c; g.globalAlpha = 0.85; g.fillRect(px(t) - 0.2, yy, cw, hh); }); g.globalAlpha = 1; }
@@ -157,15 +158,15 @@
         g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; for (let t = 1; t < N; t++) if (D.chg[t]) { const x = Math.round(px(t)) + 0.5; g.beginPath(); g.moveTo(x, bY); g.lineTo(x, bY + bH); g.stroke(); }
         g.textAlign = 'right'; g.fillStyle = '#fff'; KEYS.forEach((k, i) => { /* active z readout lives in the deck; keep matrix clean */ });
         // Track D: option-chain drift bias (add-on confirmation): net drift (bp) of ITM / ATM / OTM calls and puts as diverging strips; labels carry the active-bar value
-        const cf = confirm(a); g.fillStyle = TX; g.textAlign = 'left'; g.fillText('CUMULATIVE DRIFT BIAS (bp) · ITM / ATM / OTM calls & puts vs PRICE (rescaled)', 6, dY - 14); g.textAlign = 'right'; g.fillStyle = { ok: '#00E676', hard: '#FF1744', soft: '#FFAB00', off: TX }[cf.c]; g.font = MONOB; g.fillText(cf.l, x1, dY - 14); g.font = MONO;
+        const cf = confirm(a); g.fillStyle = TX; g.textAlign = 'left'; g.fillText('CUMULATIVE DRIFT BIAS (bp) vs PRICE (rescaled)', 6, dY - 20); g.textAlign = 'right'; g.fillStyle = { ok: '#00E676', hard: '#FF1744', soft: '#FFAB00', off: TX }[cf.c]; g.font = MONOB; g.fillText(cf.l, x1, dY - 20); g.font = MONO;
         const LC = { net: '#3D7BFF', itmc: '#00E676', atmc: '#1DE9B6', otmc: '#C6FF00', itmp: '#FF1744', atmp: '#FF6E40', otmp: '#FF80AB', px: '#FFFFFF' };
         // cumulative net drift per bucket (bp) from the window start, plus the ticker's own price action (% change, rescaled onto the same axis); one smooth line each
         const AK = ['net'].concat(selK()), cum = {}; AK.forEach(bk => { let c = 0; cum[bk] = D.bias.map(q => (c += q[bk])); }); const pe = D.spot.map(v => (v / D.spot[0] - 1) * 1e4), dm = Math.max(1, ...AK.map(bk => Math.max(...cum[bk].map(Math.abs)))), pm = Math.max(1, ...pe.map(Math.abs)), pk = dm / pm; cum.px = pe.map(v => v * pk);
-        const allv = [0].concat(...AK.map(bk => cum[bk]), cum.px), dlo = Math.min(...allv), dhi = Math.max(...allv), dpad = (dhi - dlo) * 0.06 || 1, py0 = dY + 20, ph = dH - 22, byy = v => py0 + (dhi + dpad - v) / (dhi - dlo + 2 * dpad) * ph;
+        const allv = [0].concat(...AK.map(bk => cum[bk]), cum.px), dlo = Math.min(...allv), dhi = Math.max(...allv), dpad = (dhi - dlo) * 0.06 || 1, py0 = dY + 70, ph = dH - 74, byy = v => py0 + (dhi + dpad - v) / (dhi - dlo + 2 * dpad) * ph;
         g.strokeStyle = LN; g.strokeRect(x0 + 0.5, py0 + 0.5, x1 - x0, ph); for (let q = 0; q <= 4; q++) { const gv = dlo + (dhi - dlo) * q / 4; g.strokeStyle = '#10151c'; g.beginPath(); g.moveTo(x0, Math.round(byy(gv)) + 0.5); g.lineTo(x1, Math.round(byy(gv)) + 0.5); g.stroke(); } g.strokeStyle = '#3a4552'; g.beginPath(); g.moveTo(x0, Math.round(byy(0)) + 0.5); g.lineTo(x1, Math.round(byy(0)) + 0.5); g.stroke();
-        g.font = '9px "JetBrains Mono", monospace'; g.fillStyle = TX; g.textAlign = 'left'; g.fillText(fx(dhi, 0), 6, clamp(byy(dhi), py0 + 6, py0 + ph - 6)); g.fillText('0', 6, byy(0)); g.fillText(fx(dlo, 0), 6, clamp(byy(dlo), py0 + 6, py0 + ph - 5));
+        g.font = '10px "JetBrains Mono", monospace'; g.fillStyle = TX; g.textAlign = 'left'; g.fillText(fx(dhi, 0), 6, clamp(byy(dhi), py0 + 6, py0 + ph - 6)); g.fillText('0', 6, byy(0)); g.fillText(fx(dlo, 0), 6, clamp(byy(dlo), py0 + 6, py0 + ph - 5));
         g.lineJoin = 'round'; ['otmp', 'atmp', 'itmp', 'otmc', 'atmc', 'itmc', 'net', 'px'].filter(k => k === 'px' || AK.includes(k)).forEach(bk => { g.strokeStyle = LC[bk]; g.lineWidth = bk === 'net' || bk === 'px' ? 2.2 : 1.6; g.globalAlpha = bk === 'net' || bk === 'px' ? 1 : 0.9; g.beginPath(); cum[bk].forEach((v, t) => { t ? g.lineTo(px(t), byy(v)) : g.moveTo(px(t), byy(v)); }); g.stroke(); g.globalAlpha = 1; g.fillStyle = LC[bk]; g.beginPath(); g.arc(px(a), byy(cum[bk][a]), 2.6, 0, 6.2832); g.fill(); }); g.lineWidth = 1;
-        g.font = '8.5px "JetBrains Mono", monospace'; let lx = x0, ly = dY + 5; BUCK.filter(q => AK.includes(q[0])).concat([['px', 'PRICE']]).forEach(([bk, bl]) => { const val = bk === 'px' ? fx(pe[a] / 100, 2) + '%' : fx(cum[bk][a], 0), t = bl.replace(' CALLS', ' C').replace(' PUTS', ' P').replace('NET DRIFT', 'NET') + ' ' + val, w = g.measureText(t).width + 16; if (lx + w > x1 + 6) { lx = x0; ly += 12; } g.strokeStyle = LC[bk]; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 9, ly); g.stroke(); g.lineWidth = 1; g.fillStyle = '#c9d1db'; g.textAlign = 'left'; g.fillText(t, lx + 12, ly); lx += w; });
+        g.font = '10px "JetBrains Mono", monospace'; let lx = x0, ly = dY + 38; BUCK.filter(q => AK.includes(q[0])).concat([['px', 'PRICE']]).forEach(([bk, bl]) => { const val = bk === 'px' ? fx(pe[a] / 100, 2) + '%' : fx(cum[bk][a], 0), t = bl.replace(' CALLS', ' C').replace(' PUTS', ' P').replace('NET DRIFT', 'NET') + ' ' + val, w = g.measureText(t).width + 18; if (lx + w > x1 + 6) { lx = x0; ly += 15; } g.strokeStyle = LC[bk]; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 11, ly); g.stroke(); g.lineWidth = 1; g.fillStyle = '#c9d1db'; g.textAlign = 'left'; g.fillText(t, lx + 15, ly); lx += w + 4; });
         // Track C
         g.fillStyle = TX; g.textAlign = 'left'; g.fillText('SPOT', 6, cY + 8); g.fillText('G-FLIP', 6, cY + 22); const all = D.spot.concat(D.flip), lo = Math.min(...all), hi = Math.max(...all), py = v => cY + 4 + (hi - v) / (hi - lo || 1) * (cH - 8);
         g.strokeStyle = LN; g.strokeRect(x0 + 0.5, cY + 0.5, x1 - x0, cH);
@@ -174,7 +175,7 @@
         // time axis + scrub cursor across all tracks
         g.fillStyle = TX; g.textAlign = 'center'; for (let t = 0; t < N; t += 40) g.fillText(String(t + 1), px(t), h - 8); g.fillText(String(N), px(N - 1) - 6, h - 8);
         const cx = Math.round(px(a)) + 0.5; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(cx, aY); g.lineTo(cx, cY + cH); g.stroke(); g.fillStyle = '#fff'; g.fillRect(cx - 14, h - 17, 28, 12); g.fillStyle = '#05070A'; g.font = MONOB; g.textAlign = 'center'; g.fillText(String(a + 1), cx, h - 10);
-        S.g2 = { x0, x1 };
+        S.g2 = { x0, x1, dY }; const fl = document.getElementById('vt-rg-flt'); if (fl) { fl.style.top = (dY - 6) + 'px'; fl.style.left = '6px'; }
     }
 
     // ---- bottom deck: three columns, same active bar
