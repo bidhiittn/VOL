@@ -644,3 +644,4 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--white)
 @media (max-width: 1000px) { .vt-rg-models, .vt-rg-deck { gap: 14px; } #vt-section-pca-regime { margin: 8px 12px 28px; } }
 .vt-rg-flt { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; } .vt-rg-flt i { font-style: normal; color: #6f7a88; margin-right: 4px; } .vt-rg-flt button { background: #05070A; color: #6f7a88; border: 1px solid #2a3340; border-radius: 0; font: 600 10px "JetBrains Mono", ui-monospace, monospace; padding: 4px 8px; cursor: pointer; } .vt-rg-flt button.on { color: #e6edf3; border-color: #00B0FF; background: #0b1722; }
 .vt-rg-cw .vt-rg-flt { position: absolute; z-index: 2; right: 12px; justify-content: flex-start; } .vt-rg-cw .vt-rg-flt i { font: 700 10px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .6px; } .vt-rg-cw .vt-rg-flt button { font-size: 11px; padding: 5px 10px; }
+.vt-rg-models { align-items: start; }

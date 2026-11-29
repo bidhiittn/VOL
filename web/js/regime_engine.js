@@ -111,14 +111,15 @@ const CHIPS = '<span class="vt-rg-flt" id="vt-rg-flt"><i>DRIFT FILTER</i>' + BUC
         c2.addEventListener('mousedown', e => { S.drag = true; px2(e); }); window.addEventListener('mouseup', () => { S.drag = false; }); window.addEventListener('mousemove', e => { if (S.drag) px2(e); });
         window.addEventListener('resize', () => render()); if (window.ResizeObserver) new ResizeObserver(() => render()).observe($('vt-rg-w1'));
     }
-    const cvs = id => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = clamp(Math.round(w * 1.85), 980, 1060), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
+    const H1 = 812;   // Model 01 ends level with the bottom of Model 02's cumulative drift plot (12+44+6+72+46+8*40+56+246 = 802, plus padding)
+    const cvs = (id, hh) => { const c = document.getElementById(id), w = c.parentElement.clientWidth || 400, h = hh || clamp(Math.round(w * 1.85), 980, 1060), dpr = window.devicePixelRatio || 1; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, g, w, h }; };
     const MONO = '10px "JetBrains Mono", ui-monospace, monospace', MONOB = '700 10px "JetBrains Mono", ui-monospace, monospace', BG = '#05070A', PN = '#080B10', LN = '#1b222c', TX = '#8a93a0';
 
     // ---- Model 01
     const XR = [-3.5, 3.5], YR = [-2.5, 3.5];
     function geo1(w, h) { const L = 34, R = 10, T = 12, B = 38; return { L, R, T, B, tx: x => L + (x - XR[0]) / (XR[1] - XR[0]) * (w - L - R), ty: y => T + (YR[1] - y) / (YR[1] - YR[0]) * (h - T - B), w, h }; }
     function draw1() {
-        if (!S.D) return; const { g, w, h } = cvs('vt-rg-c1'), G = geo1(w, h), D = S.D, a = S.idx; g.fillStyle = PN; g.fillRect(0, 0, w, h);
+        if (!S.D) return; const { g, w, h } = cvs('vt-rg-c1', H1), G = geo1(w, h), D = S.D, a = S.idx; g.fillStyle = PN; g.fillRect(0, 0, w, h);
         for (let x = XR[0]; x < XR[1] - 1e-9; x += 0.25) for (let y = YR[0]; y < YR[1] - 1e-9; y += 0.25) { const p = post(x + 0.125, y + 0.125, x < 0 ? -1 : 1, y > 1.2 ? 90 : 40, S.s), k = p.indexOf(Math.max(...p)); g.fillStyle = REG[k].c + '1f'; g.fillRect(G.tx(x), G.ty(y + 0.25), G.tx(x + 0.25) - G.tx(x) + 0.6, G.ty(y) - G.ty(y + 0.25) + 0.6); }
         g.lineWidth = 1; g.font = MONO; g.fillStyle = TX; g.textBaseline = 'middle';
         for (let x = Math.ceil(XR[0] * 2) / 2; x <= XR[1]; x += 0.5) { const px = Math.round(G.tx(x)) + 0.5; g.strokeStyle = x === 0 ? '#c9d1db' : LN; g.beginPath(); g.moveTo(px, G.T); g.lineTo(px, h - G.B); g.stroke(); if (x % 1 === 0) { g.textAlign = 'center'; g.fillText(x.toFixed(0), px, h - G.B + 10); } }
