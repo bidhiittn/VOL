@@ -89,17 +89,42 @@
             '<div class="vt-xb-line"><b>Vanna &times; charm:</b> ' + esc(S.interaction) + '</div><div class="vt-xb-line"><b>Into the close:</b> ' + esc(S.closing) + '</div>' + (obs ? '<div class="vt-xb-line"><b>Observed (' + esc(obs.window) + '):</b> ' + esc(obs.reading) + '</div>' : '') +
             '<div class="vt-xb-line"><b>Volatility:</b> ' + (window.VT_VOL ? VT_VOL.stripHtml(an) : esc(S.vol)) + '</div><div class="vt-xb-ts">Dealers assumed long calls / short puts (not observed). Window ends one hour before the close; the final hour is the handoff.</div></div>';
     }
-    // key strikes with context (what each implies, how long it is valid, conviction) from the Strike Lens intraday cards of the primary book
-    function strikeContext() {
-        if (!lensOn()) return ''; const L = VT_LENS.lens, s0 = sc(), id = s0.mode === 'family' ? (L.books.filter(b => b.convertible && b.insight && b.insight.intraday.ok).sort((a, b) => 0)[0] || {}).id : s0.ticker, b = id && L.books.find(x => x.id === id);
-        if (!b || !b.insight) return ''; const H = b.insight.intraday.ok ? b.insight.intraday : b.insight.swinging; if (!H.ok) return '<div class="vt-xb-na">Strike context unavailable &mdash; ' + esc(H.reason) + '</div>';
-        return '<div class="vt-flow-section"><div class="vt-flow-section-title">High-exposure strikes &mdash; what they imply <small>' + disp(id) + ' &middot; ' + esc(H.name) + ' &middot; ' + esc(H.as_of) + '</small></div>' + H.cards.slice(0, 4).map(c => '<div class="vt-xb-sc"><b>' + esc(VT_LENS.strikeLabel ? VT_LENS.strikeLabel(id, c.strike) : '$' + c.strike) + '</b> <span class="vd">' + esc(c.verdict) + '</span> <span class="' + (c.gamma > 0 ? 'pos' : 'neg') + '">' + (c.gamma > 0 ? '+' : '−') + (Math.abs(c.gamma) / 1e6).toFixed(1) + 'M/1%</span><div class="t">' + esc(c.pb.style) + ' &middot; valid until ' + esc(c.valid_until) + ' &middot; conviction ' + esc(c.conviction.split(':')[0]) + '</div></div>').join('') + '</div>';
+    // ---- Dealer Strike Board (Structure Strikes page): four sections only. Books follow the scope: Single = that ticker, Multi-Book = picked books, Family = every convertible book.
+    function bookList() {
+        const L = window.VT_LENS && VT_LENS.lens; if (!L) return []; const s = sc(), bs = L.books.filter(b => b.insight && (b.insight.intraday.ok || b.insight.swinging.ok));
+        if (s.mode === 'single') return bs.filter(b => b.id === s.ticker);
+        if (s.mode === 'family') return bs.filter(b => b.convertible);
+        return bs.filter(b => b.id === s.ticker || (VT_LENS.picked && VT_LENS.picked.has(b.id)));
+    }
+    const GREEKS = [['gamma', 'Gamma'], ['vanna', 'Vanna'], ['charm', 'Charm'], ['color', 'Color'], ['vomma', 'Vomma']];
+    function greekVotes(b) {   // sum of the card votes per Greek across both horizons: + = supportive / up pull, - = amplifying / down pull
+        const out = {}; ['intraday', 'swinging'].forEach(hz => { const H = b.insight[hz]; if (!H || !H.ok) return; H.cards.forEach(c => (c.votes || []).forEach(v => { const k = String(v.greek || '').toLowerCase(); out[k] = (out[k] || 0) + v.v; })); }); return out;
+    }
+    function strikesSection(bs) {
+        const b = bs[0], title = '<h5><i>01</i>High exposure strikes' + (b ? ' <small>' + disp(b.id) + '</small>' : '') + '</h5>'; if (!b) return '<section class="vt-ssb-s">' + title + '<div class="vt-xb-na">No strike read in scope yet.</div></section>';
+        const H = b.insight.intraday.ok ? b.insight.intraday : b.insight.swinging, mx = Math.max(1, ...H.cards.map(c => Math.abs(c.gamma)));
+        const rows = H.cards.slice().sort((p, q) => Math.abs(q.gamma) - Math.abs(p.gamma)).slice(0, 5).map(c => '<tr class="' + (c.gamma > 0 ? 'pos' : 'neg') + '"><th class="n">' + esc(VT_LENS.strikeLabel ? VT_LENS.strikeLabel(b.id, c.strike) : '$' + c.strike) + '</th><td>' + esc(c.verdict) + '</td><td class="bar"><i style="width:' + Math.round(Math.abs(c.gamma) / mx * 100) + '%"></i><span class="n">' + (c.gamma > 0 ? '+' : '−') + (Math.abs(c.gamma) / 1e6).toFixed(1) + 'M</span></td><td class="n">' + Math.round(c.p_touch * 100) + '%</td></tr>').join('');
+        return '<section class="vt-ssb-s">' + title + '<table class="vt-ssb-t"><thead><tr><th>Strike</th><th>Role</th><th>γ / 1%</th><th>P(touch)</th></tr></thead><tbody>' + rows + '</tbody></table><div class="vt-ssb-n">' + esc(H.name) + ' · ' + esc(H.as_of) + '</div></section>';
+    }
+    function controlSection() {
+        const lv = levels(), title = '<h5><i>02</i>Key control strikes' + (lensOn() ? ' <small>weighted median across books</small>' : '') + '</h5>';
+        const rows = lv.map(r => '<tr class="' + r.tag + '"><th>' + r.name + '</th><td class="n">' + r.text + '</td><td class="n">' + (r.d == null ? '' : sgn(r.d, 2) + '%') + '</td></tr>').join('');
+        return '<section class="vt-ssb-s">' + title + (lv.length ? '<table class="vt-ssb-t"><tbody>' + rows + '</tbody></table>' : '<div class="vt-xb-na">Awaiting levels.</div>') + '</section>';
+    }
+    function sessionSection() { return '<section class="vt-ssb-s"><h5><i>03</i>Dealer Greeks through the session</h5>' + sessionCard().replace(/<div class="vt-flow-section-title">[^<]*<\/div>/, '').replace('vt-flow-section vt-xb-sess', 'vt-xb-sess') + '</section>'; }
+    function nowSection(bs) {
+        const al = alerts().slice(0, 5), rk = al.map((a, i) => '<li class="s' + a.sev + '"><i>' + (i + 1) + '</i><b>' + a.tag + '</b><span>' + a.text + '</span></li>').join('');
+        const rows = bs.map(b => { const g = greekVotes(b), vals = GREEKS.map(x => g[x[0]]), nz = vals.filter(v => v != null && v !== 0), up = nz.filter(v => v > 0).length, dn = nz.length - up, agree = nz.length ? Math.max(up, dn) / nz.length : 0, dir = up > dn ? 'up' : dn > up ? 'dn' : 'neu';
+            return '<tr><th>' + esc(disp(b.id)) + '</th>' + vals.map(v => '<td class="' + (v == null || v === 0 ? 'z' : v > 0 ? 'up' : 'dn') + '">' + (v == null || v === 0 ? '·' : v > 0 ? '▲' : '▼') + '</td>').join('') + '<td class="cf ' + dir + '">' + (dir === 'neu' ? 'MIXED' : dir === 'up' ? 'UP' : 'DOWN') + ' <small>' + Math.round(agree * 100) + '%</small></td></tr>'; }).join('');
+        const tot = bs.map(b => greekVotes(b)).reduce((o, g) => { GREEKS.forEach(x => { o[x[0]] = (o[x[0]] || 0) + (g[x[0]] || 0); }); return o; }, {}), tv = GREEKS.map(x => tot[x[0]] || 0), tup = tv.filter(v => v > 0).length, tdn = tv.filter(v => v < 0).length;
+        const all = bs.length > 1 ? '<tr class="all"><th>ALL BOOKS</th>' + tv.map(v => '<td class="' + (v === 0 ? 'z' : v > 0 ? 'up' : 'dn') + '">' + (v === 0 ? '·' : v > 0 ? '▲' : '▼') + '</td>').join('') + '<td class="cf ' + (tup > tdn ? 'up' : tdn > tup ? 'dn' : 'neu') + '">' + (tup > tdn ? 'UP' : tdn > tup ? 'DOWN' : 'MIXED') + ' <small>' + tup + '▲ ' + tdn + '▼</small></td></tr>' : '';
+        return '<section class="vt-ssb-s"><h5><i>04</i>Right now &mdash; ranked</h5>' + (rk ? '<ol class="vt-ssb-rk">' + rk + '</ol>' : '<div class="vt-xb-na">Awaiting data.</div>') +
+            '<div class="vt-ssb-sub">Greek confirmation by book <small>▲ supportive / up pull · ▼ amplifying / down pull</small></div><table class="vt-ssb-t vt-ssb-cf"><thead><tr><th></th>' + GREEKS.map(x => '<th>' + x[1] + '</th>').join('') + '<th>Confirms</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="mut">no books in scope</td></tr>') + all + '</tbody></table></section>';
     }
     function html() {
-        const s = sc(), M = lensOn() ? VT_LENS.mb : null, al = alerts(), lv = levels();
-        const now = '<div class="vt-flow-section vt-xb-now"><div class="vt-flow-section-title">Right now &mdash; ranked</div>' + (al.length ? al.slice(0, 6).map(a => '<div class="vt-xb-al s' + a.sev + '"><span class="tag">' + a.tag + '</span><span class="tx">' + a.text + '</span></div>').join('') : '<div class="vt-placeholder-note">awaiting data</div>') + '</div>';
-        const ctl = '<div class="vt-flow-section"><div class="vt-flow-section-title">Key control strikes' + (lensOn() ? ' <small>weighted median across books</small>' : '') + '</div>' + (lv.length ? lv.map(r => '<div class="vt-xb-lv ' + r.tag + '"><span class="n">' + r.name + '</span><span class="p">' + r.text + '</span><span class="d">' + (r.d == null ? '' : sgn(r.d, 2) + '%') + '</span></div>').join('') : '<div class="vt-placeholder-note">awaiting levels</div>') + '</div>';
-        return now + sessionCard() + strikeContext() + ctl + crossBook(); }
+        const bs = bookList(), s = sc(), mode = { single: 'SINGLE-BOOK', multi_book: 'MULTI-BOOK', family: 'FAMILY' }[s.mode] || s.mode.toUpperCase();
+        return '<div class="vt-ssb"><header class="vt-ssb-h"><b>Dealer Strike Board</b><span class="vt-badge vt-badge-live"><span class="dot"></span>Live</span><em>' + mode + ' · ' + (bs.length ? bs.map(b => esc(disp(b.id))).join(' · ') : esc(disp(s.ticker))) + '</em></header>' +
+            strikesSection(bs) + controlSection() + sessionSection() + nowSection(bs) + '</div>'; }
     function bar() {
         const el = document.getElementById('vt-alertbar'); if (!el) return; const al = alerts().filter(a => a.sev >= 2).slice(0, 3);
         el.hidden = !al.length; el.innerHTML = al.length ? '<span class="lbl">RIGHT NOW</span>' + al.map(a => '<span class="al s' + a.sev + '"><b>' + a.tag + '</b> ' + a.text + '</span>').join('') : ''; }

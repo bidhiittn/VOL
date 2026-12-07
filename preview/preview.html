@@ -13,8 +13,9 @@
         <div class="vt-scope"><span class="vt-scope-badge" id="vt-scope-badge" data-mode="single">SINGLE-BOOK</span><div class="vt-scope-tabs" id="vt-scope-tabs" role="tablist" hidden><button data-m="single" role="tab">Single-Book</button><button data-m="multi" role="tab">Multi-Book</button></div></div>
         <nav class="vt-nav">
             <button class="vt-nav-link active" data-page="vt-page-main">Volatility Analysis</button>
-            <button class="vt-nav-link" data-page="vt-page-pricing">Pricing Surfaces</button>
-            <button class="vt-nav-link" data-page="vt-page-greeks">greeksChannel</button>
+            <button class="vt-nav-link" data-page="vt-page-ss">Structure Strikes</button>
+            <button class="vt-nav-link" data-page="vt-page-pricing">StrikeDemand</button>
+            <button class="vt-nav-link" data-page="vt-page-greeks">Greeks</button>
             <button class="vt-nav-link" data-page="vt-page-cf">Chart Factors</button>
         </nav>
     </div>
@@ -28,11 +29,18 @@
                  (1) Structural regime engine (full-bleed, absolute top)
                  (2) the two structural reads, with the dealer-flow sidebar stretched to their height
                  (3) every distribution / risk-pricing surface, full width -->
-            <div id="vt-page-main" class="vt-page active vt-has-side"><div class="vt-page-body">
+            <div id="vt-page-main" class="vt-page active"><div class="vt-page-body">
                 <div id="vt-section-pca-regime"></div>
+            </div></div>
 
-                <div class="vt-lead-grid vt-lead-solo">
-                    <div class="vt-lead-left">
+            <!-- PAGE: Structure Strikes -- the structural reads (current + log), compact intraday / weekly strike tables, and the dealer strike board -->
+            <div id="vt-page-ss" class="vt-page vt-has-side">
+                <div class="vt-page-body">
+                    <div id="vt-section-ss">
+                        <div class="vt-section-header">
+                            <h2>Structure Strikes</h2>
+                            <span class="vt-section-sub">structural reads, intraday and weekly strike targets, and the dealer strike board for the books in scope</span>
+                        </div>
                         <div id="vt-section-vol-structure">
                     <div class="vt-section-header">
                         <h2>Vol Structure</h2>
@@ -50,25 +58,24 @@
                     </div>
                     <div id="vt-insight-log" class="vt-insight-feed"></div>
                 </div>
+                        <div id="vt-ss-struct" class="vt-ss-struct"></div>
                     </div>
                 </div>
-                </div>
-                <aside class="vt-page-side" id="vt-side-slot-main">
-<div class="vt-sidebar" id="vt-sidebar">
-            <h2>Dealer Flow <span class="vt-badge vt-badge-live"><span class="dot"></span>Live</span></h2>
-            <div id="vt-sidebar-xb" class="vt-sidebar-xb"></div>
-        </div>
+                <aside class="vt-page-side" id="vt-side-slot-ss">
+                    <div class="vt-sidebar" id="vt-sidebar">
+                        <div id="vt-sidebar-xb" class="vt-sidebar-xb"></div>
+                    </div>
                 </aside>
             </div>
 
-            <!-- PAGE: Pricing Surfaces -- no sidebar; lens, pricing analysis, delta-IV pair -->
+            <!-- PAGE: StrikeDemand -- no sidebar; strike lens, thesis & risk, delta-IV pair -->
             <div id="vt-page-pricing" class="vt-page">
                 <div id="vt-section-pricing-surfaces">
                     <div class="vt-section-header">
-                        <h2>Pricing Surfaces</h2>
-                        <span class="vt-section-sub">strike lens, pricing analysis and the call / put-delta IV skew pair</span>
+                        <h2>StrikeDemand</h2>
+                        <span class="vt-section-sub">strike lens, thesis &amp; risk and the call / put-delta IV skew pair</span>
                     </div>
-                    <div class="vt-row-label risk-pricing">Pricing Analysis &amp; Skew Surfaces
+                    <div class="vt-row-label risk-pricing">Thesis &amp; Risk and Skew Surfaces
                         <span class="vt-badge vt-badge-live"><span class="dot"></span>Live</span>
                     </div>
                     <div id="vt-lens-slot-pricing"><div class="vt-lens" id="vt-lens" hidden></div></div>
@@ -77,11 +84,11 @@
                 </div>
             </div>
 
-            <!-- PAGE 2: greeksChannel -- sidebar beside the first two models, the rest full width -->
-            <div id="vt-page-greeks" class="vt-page vt-has-side">
+            <!-- PAGE: Greeks -- every Greek surface, full width, no sidebar -->
+            <div id="vt-page-greeks" class="vt-page">
                 <div class="vt-page-body"><div id="vt-section-greeks-channel">
                     <div class="vt-section-header">
-                        <h2>greeksChannel</h2>
+                        <h2>Greeks</h2>
                         <span class="vt-section-sub">every dealer-exposure Greek surface &mdash; GEX, DEX, Vanna, Charm, Speed, Color, Theta &mdash; stacked vertically, each with its 3D surface and per-expiry 2D cross-sections side by side</span>
                     </div>
                     <div class="vt-row-label greeks">Greek Exposure Surfaces
@@ -90,7 +97,6 @@
                     </div>
                     <div id="vt-col-greeks" class="vt-col"></div>
                 </div></div>
-                <aside class="vt-page-side" id="vt-side-slot-greeks"></aside>
             </div>
 
             <!-- PAGE 4: Chart Factors -- candlestick chart with trade playbooks, then the Hedge Flow reference -->
@@ -121,6 +127,7 @@
     <script src="../web/js/chartfactors/cf_chart.js"></script>
     <script src="../web/js/volatility.js"></script>
     <script src="../web/js/sidebar_xbook.js"></script>
+    <script src="../web/js/structure_strikes.js"></script>
     <script src="../web/js/app.js"></script>
 </body>
 </html>

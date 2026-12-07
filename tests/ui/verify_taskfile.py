@@ -30,7 +30,7 @@ with sync_playwright() as p:
     pg.click('[data-page="vt-page-cf"]'); pg.wait_for_timeout(400)
     chk(pg.locator("#vt-cfx-cv").count() == 1 and pg.locator("#vt-lens-slot-cf .vt-hedge-t, #vt-lens-slot-cf .vt-lc").count() == 0 and pg.locator("#vt-lens-slot-cf .vt-hedge-ref").count() == 1, "chart + hedge reference only")
     pg.click('[data-page="vt-page-greeks"]'); pg.wait_for_timeout(300)
-    chk(pg.is_visible("#vt-sidebar"), "sidebar on Greeks")
+    chk(pg.is_hidden("#vt-sidebar"), "no sidebar on Greeks")
     chk(pg.evaluate("document.documentElement.scrollWidth") <= 1702, "no horizontal scroll")
     for gone in ["vt-pca-controls", "colorby"]: chk(pg.locator(f'.{gone}, [data-act={gone}]').count() == 0, f"removed {gone}")
     # fit: 2D cross-section charts stay inside their cards at several widths; no horizontal scroll

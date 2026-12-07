@@ -2,6 +2,11 @@
 _Last updated: this session. Update this file whenever a task moves state._
 
 ## DONE
+- [x] Page restructure: Volatility Analysis = Active Regime + Persistence (top) -> cumulative drift bias (filters, full width) -> Model 02 matrix | Model 01 manifold; no sidebar.
+      New "Structure Strikes" page (web/js/structure_strikes.js): Vol Structure tables (Current Read + Log), compact Intraday + Weekly cards
+      (price targets / important strikes / entry targets) and the Dealer Strike Board sidebar (high-exposure strikes, key control strikes,
+      dealer Greeks through the session, right-now ranked + per-book Greek confirmation). Pricing Surfaces -> "StrikeDemand" (Thesis & Risk + skew only);
+      Greeks Channel -> "Greeks" (no sidebar). UI tests updated + tests/ui/verify_structure_strikes.py.
 - [x] Quant core (include/vt/, src/core/): types, Black-Scholes greeks, DTE bucketing,
       GEX/DEX/VEX/CEX/SEX/COLEX with the corrected type-dependent KB formulas,
       VRP, RND (Breeden-Litzenberger), call/put-delta IV surfaces + divergence,

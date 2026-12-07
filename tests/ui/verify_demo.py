@@ -13,9 +13,9 @@ try:
         pg = b.new_context(viewport={"width": 1700, "height": 1000}).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(f"http://localhost:{port}/"); pg.wait_for_timeout(5000)
         chk("SYNTHETIC" in pg.inner_text("body"), "synthetic badge shown")
-        for page in ["vt-page-main", "vt-page-pricing", "vt-page-greeks", "vt-page-cf"]:
+        for page in ["vt-page-main", "vt-page-ss", "vt-page-pricing", "vt-page-greeks", "vt-page-cf"]:
             pg.click(f'[data-page="{page}"]'); pg.wait_for_timeout(900); t = pg.evaluate("document.body.innerText")
-            chk(not re.search(r"(?i)awaiting|waiting for data|no data", t) and len(t) > (1500 if page == 'vt-page-cf' else 3000), f"{page}: populated ({len(t)} chars)")
+            chk(not re.search(r"(?i)awaiting|waiting for data|no data", t) and len(t) > {'vt-page-cf': 1500, 'vt-page-ss': 3000}.get(page, 1200), f"{page}: populated ({len(t)} chars)")
         ca = pg.evaluate("VT_CF.trades().length"); chk(ca >= 2, f"chart factors playbooks present ({ca})")
         pg.click('[data-page="vt-page-main"]'); pg.click('.vt-ticker[data-ticker="GC"]'); pg.wait_for_timeout(2500); pg.click('[data-page="vt-page-cf"]'); pg.wait_for_timeout(1500)
         chk("GC" in pg.evaluate("document.body.innerText"), "scope switch to GC")

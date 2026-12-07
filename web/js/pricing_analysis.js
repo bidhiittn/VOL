@@ -1,4 +1,4 @@
-// pricing_analysis.js - Pricing Surfaces analysis: Distribution model -> Intraday structure -> Weekly structure -> Thesis & risk, each with an Intraday | Swing column pair.
+// pricing_analysis.js - StrikeDemand: the Thesis & risk table (Intraday | Swing column pair). The distribution / intraday / weekly structure tables moved: intraday + weekly are on Structure Strikes (structure_strikes.js), the distribution model was removed.
 // Numbers come from the C++ core (`an` + strike insight per book in the strike_lens payload). The per-horizon bias / targets / risk posture are composed here from those
 // numbers with simple, visible vote rules (hover the bias to see them); the thesis table reuses the same reads as the tables above it, so it cannot contradict them.
 // Risk pricing and the fundamental view stay available below as collapsed sections. Each table = a header band (title, what it covers, both horizons' bias) above a grouped data body.
@@ -66,56 +66,6 @@
     const conflict = (RI, RS) => RI.ok && RS.ok && RI.lean && RS.lean && RI.lean !== RS.lean ? '<b class="warn">Disagree: intraday ' + (RI.lean > 0 ? '▲' : '▼') + ' vs swing ' + (RS.lean > 0 ? '▲' : '▼') + '</b>' : null;
     const expTxt = H => H.expiries.map(e => e.dte + 'D ' + Math.round(e.gamma_share * 100) + '%γ').join(' · ');
     const zone = (R, rx) => R.cs.filter(c => rx.test(c.verdict)).slice(0, 3).map(c => '<span class="n">' + nf(c.strike) + '</span> <small class="mut">' + c.verdict.slice(0, 3) + ' ' + sgn(c.strike - R.spot, 1) + ' · ' + Math.round(c.p_touch * 100) + '%</small>').join(' &nbsp; ') || '–';
-    function distTable(b, RI, RS) {
-        const a = b.an; if (!a.dist.ok) return unav('dist', 'Distribution model', a.dist.reason);
-        const sp = b.spot, e1 = b.vol && b.vol.em_1d != null ? b.vol.em_1d * sp : null, eS = b.em_pct * sp, g = k => rowOf(a.dist, k) || { v: '–', n: '' };
-        const r50 = g('Likely range'), r90 = g('Extended range'), pb = g('P(finish below'), sk = g('Skewness'), ku = g('Excess kurtosis'), t1 = g('P(beyond −1'), t2 = g('P(beyond −2');
-        const band = (e, m) => e == null ? '–' : '<span class="n">' + nf(sp - m * e) + ' – ' + nf(sp + m * e) + '</span>';
-        const dn = num(sk.v), heavy = dn > 0.15 ? 'right tail heavier' : dn < -0.15 ? 'left tail heavier' : 'tails balanced', nm = modes(a.hist) || 1;
-        return tbl('dist', 'Distribution model', [
-            '#Range',
-            ['Expected move 1σ', e1 == null ? '–' : '<span class="n">±' + nf(e1) + '</span> <small class="n mut">' + nf(e1 / sp * 100) + '%</small>', '<span class="n">±' + nf(eS) + '</span> <small class="n mut">' + nf(b.em_pct * 100) + '%</small>'],
-            ['50% of outcomes', band(e1, 0.6745) + ' <small class="mut">≈</small>', '<span class="n">' + esc(r50.v) + '</span>'],
-            ['90% of outcomes', band(e1, 1.645) + ' <small class="mut">≈</small>', '<span class="n">' + esc(r90.v) + '</span>'],
-            ['Median · P(below spot)', '–', '<span class="n">' + esc(g('Median').v) + ' · ' + esc(pb.v) + '</span>'],
-            '#Shape',
-            ['Shape (' + b.ref_dte + 'd)', '<span class="n">skew ' + esc(sk.v) + ' · ex.kurt ' + esc(ku.v) + ' · ' + nm + (nm > 1 ? ' modes' : ' mode') + '</span> <small class="mut">' + heavy + '</small>'],
-            ['Tails (−1σ / +1σ · −2σ / +2σ)', '<span class="n">' + esc(t1.v) + ' &nbsp; ' + esc(t2.v) + '</span>'],
-            '#Read',
-            ['Reads', e1 == null ? '–' : 'Session range ' + nf(sp - e1) + '–' + nf(sp + e1) + '; beyond ' + nf(sp + 2 * e1) + ' / ' + nf(sp - 2 * e1) + ' is a &lt;5% tail.', 'Targets past ' + esc(String(r90.v).split('–')[1] || r90.v) + ' are tail trades; ' + heavy + ', ' + esc(pb.v) + ' finish below spot.'],
-            ['Alignment', conflict(RI, RS) || (RI.ok && RS.ok && RI.lean && RI.lean === RS.lean ? '<b class="mut">Aligned</b> <small class="mut">intraday and swing lean the same way</small>' : '<b class="mut">No conflict</b> <small class="mut">at least one horizon has no directional lean</small>')]], hist(a.hist), '1 DTE session range vs ' + b.ref_dte + 'd risk-neutral density', RI, RS);
-    }
-    function intraTable(b, RI, RS) {
-        if (!RI.ok) return unav('intra', 'Intraday structure', RI.reason);
-        const cf = conflict(RI, RS), al = !RS.ok ? 'Swing read unavailable' : cf ? cf + ' <small class="mut">— fade size into the session, swing view disagrees</small>' : '<b class="mut">Aligned</b> <small class="mut">— swing lean ' + (RS.lean > 0 ? '▲' : RS.lean < 0 ? '▼' : 'neutral') + ', no conflict</small>';
-        const fl = R => R.ok && R.flip != null ? '<span class="n">' + nf(R.flip) + '</span> <small class="n mut">' + sgn(R.flip - R.spot) + '</small>' : '–';
-        return tbl('intra', 'Intraday structure', [
-            '#Structure',
-            ['Method', esc(expTxt(RI.H)) + ' <small class="mut">session</small>', RS.ok ? esc(expTxt(RS.H)) : '–'],
-            ['Regime', esc(RI.regime), RS.ok ? esc(RS.regime) : '–'],
-            ['Gamma flip', fl(RI), fl(RS)],
-            ['Expected 1σ', '<span class="n">±' + nf(RI.em) + '</span>', RS.ok ? '<span class="n">±' + nf(RS.em) + '</span>' : '–'],
-            '#Zones',
-            ['Pin zones (session)', zone(RI, /Magnet|Support|Resistance/)], ['Acceleration zones', zone(RI, /Acceleration|Pivot/)],
-            '#Dealers',
-            ['Dealer hedging', RI.netG < 0 ? 'Short gamma ' + ex$(RI.netG) + '/1%: dealers sell dips, buy rallies → moves extend' : 'Long gamma ' + ex$(RI.netG) + '/1%: dealers sell rallies, buy dips → moves damp'],
-            ['vs multi-day', al]], '', 'session (0–1 DTE) read, with the multi-day read beside it', RI, RS);
-    }
-    function weekTable(b, RI, RS) {
-        if (!RS.ok) return unav('week', 'Weekly structure', RS.reason);
-        const exs = RS.H.expiries.slice().sort((x, y) => y.gamma_share - x.gamma_share), big = exs[0], cf = conflict(RI, RS);
-        return tbl('week', 'Weekly structure', [
-            '#Structure',
-            ['Method', RI.ok ? esc(expTxt(RI.H)) : '–', esc(expTxt(RS.H)) + ' <small class="mut">OI clusters, vanna/vega, ' + b.ref_dte + 'd smile</small>'],
-            ['Regime', RI.ok ? esc(RI.regime) : '–', esc(RS.regime)],
-            ['Multi-day flip', RI.ok && RI.flip != null ? '<span class="n">' + nf(RI.flip) + '</span>' : '–', RS.flip != null ? '<span class="n">' + nf(RS.flip) + '</span> <small class="n mut">' + sgn(RS.flip - RS.spot) + '</small>' : '–'],
-            '#Zones',
-            ['Roll-off', RS.H.expiries.map(e => '<span class="n">' + e.dte + 'D ' + esc(e.label) + '</span> <small class="mut">' + Math.round(e.gamma_share * 100) + '%γ ' + Math.round(e.oi_share * 100) + '%OI</small>').join(' &nbsp; ')],
-            ['Magnets (multi-day)', zone(RS, /Magnet|Support|Resistance|Pivot|Acceleration/)],
-            '#Outlook',
-            ['Evolution', big ? esc(big.label) + ' carries ' + Math.round(big.gamma_share * 100) + '% of gamma: pins toward its strikes into ' + big.dte + 'D, regime shifts after roll-off' : '–'],
-            ['Effect on intraday', cf ? cf + ' <small class="mut">— swing bias caps intraday ' + (RI.lean > 0 ? 'longs' : 'shorts') + ' at reduced size</small>' : RI.ok && RS.lean && RI.lean === RS.lean ? '<b class="mut">Reinforces</b> <small class="mut">intraday ' + (RS.lean > 0 ? '▲' : '▼') + '</small>' : '<b class="mut">Neutral</b> <small class="mut">no multi-day lean to add or subtract</small>']], '', 'multi-day gamma, roll-off and where it pulls price', RI, RS);
-    }
     function thesisTable(b, RI, RS) {
         const rk = [riskOf(RI, RS), riskOf(RS, RI)], R = [RI, RS], cell = f => R.map((r, i) => r.ok ? f(r, rk[i], i) : '–');
         const cf = conflict(RI, RS), pc = k => k === 'Full' ? 'pos' : k === 'Stand aside' ? 'neg' : 'warn';
@@ -139,13 +89,12 @@
         if (!books.some(b => b.id === S.id)) S.id = (scope().ticker && books.some(b => b.id === scope().ticker)) ? scope().ticker : books[0].id;
         const b = books.find(x => x.id === S.id), a = b.an, RI = read(b, 'intraday'), RS = read(b, 'swinging'); el.hidden = false;
         const more = (id, title, html) => '<details class="vt-pa-more" data-more="' + id + '"' + (S.open[id] ? ' open' : '') + '><summary>' + esc(title) + '</summary>' + html + '</details>';
-        el.innerHTML = '<div class="vt-pa-h"><b>Pricing Analysis</b><span class="vt-pa-books" role="group">' + books.map(x => '<button class="vt-pa-bk' + (x.id === S.id ? ' on' : '') + '" data-id="' + x.id + '">' + esc(disp(x.id)) + '</button>').join('') + '</span></div>' +
-            '<div class="vt-pa-stack">' + distTable(b, RI, RS) + intraTable(b, RI, RS) + weekTable(b, RI, RS) + thesisTable(b, RI, RS) + '</div>' +
-            more('risk', 'Risk pricing', block('risk', a.risk)) + more('fund', 'Fundamental view', block('fund', a.fund));
+        el.innerHTML = '<div class="vt-pa-h"><b>Thesis &amp; Risk</b><span class="vt-pa-books" role="group">' + books.map(x => '<button class="vt-pa-bk' + (x.id === S.id ? ' on' : '') + '" data-id="' + x.id + '">' + esc(disp(x.id)) + '</button>').join('') + '</span></div>' +
+            '<div class="vt-pa-stack">' + thesisTable(b, RI, RS) + '</div>';
         el.querySelectorAll('.vt-pa-bk').forEach(x => x.addEventListener('click', () => { S.id = x.dataset.id; render(); }));
         el.querySelectorAll('.vt-pa-more').forEach(d => d.addEventListener('toggle', () => { S.open[d.dataset.more] = d.open; }));
     }
     const prev = () => window.onStrikeLens;
     window.addEventListener('DOMContentLoaded', () => { const p = prev(); window.onStrikeLens = pl => { if (p) p(pl); render(); }; if (window.VT_SCOPE) VT_SCOPE.onChange(() => render()); });
-    window.VT_PA = { render, state: S, read };
+    window.VT_PA = { render, state: S, read, riskOf, lvTxt };
 })();

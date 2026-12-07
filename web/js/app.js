@@ -329,8 +329,8 @@ function onInsightUpdate(jsonPayload) {
 }
 
 function placeSidebar(pageId) {
-    // Sidebar rule: shown on every page EXCEPT Pricing Surfaces and Chart Factors (docked right, full height of the content area)
-    const slots = { 'vt-page-main': 'vt-side-slot-main', 'vt-page-greeks': 'vt-side-slot-greeks' };
+    // the dealer strike board lives on Structure Strikes only (docked right)
+    const slots = { 'vt-page-ss': 'vt-side-slot-ss' };
     const slot = document.getElementById(slots[pageId]);
     const sb = document.getElementById('vt-sidebar');
     if (slot && sb && sb.parentElement !== slot) slot.appendChild(sb);
@@ -340,7 +340,7 @@ function placeSidebar(pageId) {
     const lslots = { 'vt-page-cf': 'vt-lens-slot-cf', 'vt-page-pricing': 'vt-lens-slot-pricing' };   // the three sections live on Chart Factors; the Greeks page no longer hosts any lens
     const ls = document.getElementById(lslots[pageId]), lens = document.getElementById('vt-lens');
     if (ls && lens && lens.parentElement !== ls) ls.appendChild(lens);
-    if (window.VT_LENS && lslots[pageId]) VT_LENS.setView(pageId === 'vt-page-cf' ? 'greeks' : 'pricing');   // Pricing page = pricing levels, greeks page = Greek levels
+    if (window.VT_LENS && lslots[pageId]) VT_LENS.setView(pageId === 'vt-page-cf' ? 'greeks' : 'pricing');   // StrikeDemand = pricing levels, Chart Factors = Greek levels
 }
 
 function setupPageNav() {

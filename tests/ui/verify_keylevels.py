@@ -14,7 +14,7 @@ RX = re.compile(r"^[A-Z_/]+ \$[\d,]+(\.\d+)? / [A-Z]{2} \$[\d,]+(\.\d+)?$")
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=__import__("os").environ.get("PW_CHROME", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"), headless=True, args=["--no-sandbox"])
     for (W, H, vp, dpr) in [(1700, 1000, "desktop", 1), (390, 844, "mobile", 2)]:
-        pg = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=dpr).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); shots.load(pg)
+        pg = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=dpr).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); shots.load(pg); pg.click('[data-page="vt-page-ss"]'); pg.wait_for_timeout(200)
         chk(pg.locator(".vt-lvl-eq").count() == 0, "Single-Book: no equivalents")
         push(pg, "ES_multi_SPX"); pg.wait_for_timeout(300)
         L = pg.eval_on_selector_all("#vt-insight-current .vt-lvl-eq > div", "e=>e.map(x=>x.textContent)"); chk(len(L) >= 4, f"{vp}: lines {L}")

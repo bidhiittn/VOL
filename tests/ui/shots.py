@@ -33,5 +33,5 @@ if __name__ == "__main__":
         b = p.chromium.launch(executable_path=__import__("os").environ.get("PW_CHROME", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"), headless=True, args=["--no-sandbox"])
         for (W, H, vp, dpr) in [(1700, 1000, "desktop", 1), (390, 844, "mobile", 2)]:
             ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=dpr); pg = ctx.new_page(); load(pg)
-            for page, nm in [("vt-page-main", "SPX_single_main"), ("vt-page-pricing", "SPX_single_pricing"), ("vt-page-greeks", "SPX_single_greeks")]:
+            for page, nm in [("vt-page-main", "SPX_single_main"), ("vt-page-ss", "SPX_single_structure_strikes"), ("vt-page-pricing", "SPX_single_pricing"), ("vt-page-greeks", "SPX_single_greeks")]:
                 pg.click(f'[data-page="{page}"]'); pg.wait_for_timeout(500); shot(pg, phase, nm, vp)
