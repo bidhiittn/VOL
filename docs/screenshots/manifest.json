@@ -448,97 +448,6 @@
   "fixture_id": "synthetic-v1"
  },
  {
-  "file": "phase-1/ALL_selector_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:37:57+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/QQQ_popup_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:37:57+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/QQQ_multibook_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:37:57+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/NQ_family_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:37:58+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/NQ_singlebook_picker_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:37:58+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/NQ_singlebook_NVDA_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:37:58+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/ALL_selector_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:00+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/QQQ_popup_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:00+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/QQQ_multibook_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:01+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/NQ_family_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:01+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/NQ_singlebook_picker_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:01+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-1/NQ_singlebook_NVDA_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:01+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
-  "file": "phase-6/SPX_multibook_main_keylevels_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:06+0000",
-  "data_source": "MOCK",
-  "fixture_id": "synthetic-v1"
- },
- {
   "file": "phase-6/SPX_multibook_main_keylevels_mobile.png",
   "commit": "1d77eab",
   "timestamp": "2026-12-07T02:38:09+0000",
@@ -546,79 +455,170 @@
   "fixture_id": "synthetic-v1"
  },
  {
+  "file": "phase-1/ALL_selector_main_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:34+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/QQQ_popup_main_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:35+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/QQQ_multibook_main_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:35+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/NQ_family_main_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:35+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/NQ_singlebook_picker_main_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:36+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/NQ_singlebook_NVDA_main_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:36+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/ALL_selector_main_mobile.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:38+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/QQQ_popup_main_mobile.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:39+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/QQQ_multibook_main_mobile.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:39+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/NQ_family_main_mobile.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:39+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/NQ_singlebook_picker_main_mobile.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:39+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-1/NQ_singlebook_NVDA_main_mobile.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:40+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
+  "file": "phase-6/SPX_multibook_main_keylevels_desktop.png",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:03:44+0000",
+  "data_source": "MOCK",
+  "fixture_id": "synthetic-v1"
+ },
+ {
   "file": "phase-8/NQ_family_sidebar_xbook_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:18+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:28+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-8/NQ_family_alertbar_main_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:20+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:30+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-8/NQ_family_sidebar_xbook_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:23+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:34+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-8/NQ_family_alertbar_main_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:25+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:35+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-10/VIX_volatility_section_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:28+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:39+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-10/VIX_volatility_section_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:31+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:43+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-12/pricing_analysis_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:35+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:48+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-12/pricing_analysis_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:38:38+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:04:50+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-8/regime_engine_{'width': 1500, 'height': 1000}.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:39:19+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:05:34+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-13/structure_strikes_desktop.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:39:45+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:05:50+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  },
  {
   "file": "phase-13/structure_strikes_mobile.png",
-  "commit": "1d77eab",
-  "timestamp": "2026-12-07T02:39:48+0000",
+  "commit": "47dea7f",
+  "timestamp": "2026-12-08T06:05:54+0000",
   "data_source": "MOCK",
   "fixture_id": "synthetic-v1"
  }

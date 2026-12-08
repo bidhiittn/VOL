@@ -675,3 +675,39 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--white)
 .vt-ssb-cf td, .vt-ssb-cf thead th { text-align: center; } .vt-ssb-cf td.up { color: #00E676; } .vt-ssb-cf td.dn { color: #FF1744; } .vt-ssb-cf td.z { color: #3a4552; } .vt-ssb-cf td.cf { font: 800 9.5px ui-monospace, monospace; } .vt-ssb-cf td.cf small { font-weight: 400; color: #6f7a88; } .vt-ssb-cf tr.all th, .vt-ssb-cf tr.all td { border-top: 1px solid #3a4552; font-weight: 800; }
 .vt-ss-struct { margin: 0; padding: 18px 16px 24px; border-top: 2px solid #00B0FF; min-width: 0; } .vt-ss-card { overflow: hidden; } .vt-ss-body { overflow-x: auto; } .vt-ss-t td, .vt-ss-t th { white-space: normal; } .vt-ss-t td.mut { max-width: 170px; } .vt-ss-t .n { white-space: nowrap; }
 .vt-ss-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vt-ss-t tbody tr:last-child th, .vt-ss-t tbody tr:last-child td { border-bottom: 0; }
+
+/* ================= COMPACT DENSITY PASS =================
+   Same models, same facts - less chrome around them. Padding, gaps, row heights and type steps are tightened so more of each model is read per screen. */
+.vt-header { padding: 5px 12px; gap: 4px 12px; } .vt-header .vt-title { font-size: 12px; letter-spacing: 1.6px; } .vt-header .vt-subtitle { display: none; }
+.vt-scope { margin-left: 0; order: 2; } .vt-nav { order: 3; gap: 4px; } .vt-tickers { order: 4; flex: 1 0 100%; margin: 0; flex-direction: row; flex-wrap: wrap; gap: 2px 12px; overflow: visible; }
+.vt-trow { gap: 3px; overflow: visible; flex-wrap: wrap; } .vt-rlab { flex: 0 0 auto; margin-right: 3px; font-size: 8px; letter-spacing: 1px; } .vt-tick-sep { margin: 2px 0; }
+.vt-ticker { min-height: 20px; padding: 2px 7px; font-size: 10px; letter-spacing: .6px; border-radius: 3px; } .vt-nav-link { padding: 3px 10px; font-size: 10px; letter-spacing: .8px; border-radius: 4px; }
+.vt-scope-badge { padding: 3px 8px; font-size: 9px; } .vt-scope-tabs { border-radius: 4px; } .vt-scope-tabs button { min-height: 22px; padding: 2px 8px; font-size: 9px; } .vt-scope-toggle { min-height: 22px; padding: 2px 8px; font-size: 9px; }
+.vt-alertbar { padding: 3px 12px; gap: 1px 12px; font-size: 10px; line-height: 1.35; } .vt-alertbar .lbl { font-size: 8px; letter-spacing: 1px; }
+.vt-section-header { padding: 8px 12px 4px; gap: 8px; } .vt-section-header h2 { font-size: 13px; letter-spacing: 2px; } .vt-section-header .vt-section-sub { font-size: 10px; }
+.vt-row-label { padding: 6px 12px 2px; font-size: 10.5px; letter-spacing: 1.1px; gap: 6px; } .vt-row-label .vt-row-desc { font-size: 9.5px; } .vt-insight-feed { padding: 2px 12px 4px; }
+.vt-insight-card { padding: 7px 11px; margin-bottom: 5px; } .vt-insight-card .vt-insight-row { font-size: 11px; line-height: 1.4; margin-bottom: 2px; } .vt-insight-card h3 { font-size: 11px; margin-bottom: 3px; } .vt-insight-ts { margin-bottom: 4px; }
+/* regime page */
+#vt-section-pca-regime { margin: 0 12px 8px; } #vt-section-pca-regime .vt-section-header { margin: 0 0 4px; }
+.vt-rg-top { margin-bottom: 8px; } .vt-rg-top .vt-rg-col { padding: 10px 14px; } .vt-rg-col { font-size: 10.5px; } .vt-rg-ch { margin-bottom: 6px; font-size: 8.5px; } .vt-rg-banner { padding: 5px 9px; } .vt-rg-banner b { font-size: 14px; }
+.vt-rg-conf { margin: 5px 0; } .vt-rg-pbars > div { margin: 2px 0; } .vt-rg-trg { margin-top: 6px; padding: 5px 8px; gap: 1px; } .vt-rg-top .vt-rg-trgs .vt-rg-trg { margin-top: 6px; } .vt-rg-trg b { font-size: 11px; }
+.vt-rg-trgs { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .vt-rg-trgs .vt-rg-trg { margin-top: 8px; } .vt-rg-col .vt-rg-syn { margin-top: 7px; padding-top: 6px; line-height: 1.45; } .vt-rg-pers { gap: 2px; } .vt-rg-pers i { height: 12px; }
+.vt-rg-bar { gap: 6px 16px; padding: 6px 10px; margin-bottom: 8px; } .vt-rg-drift { margin-bottom: 8px; } .vt-rg-models { gap: 8px; } .vt-rg-mh { padding: 5px 10px; } .vt-rg-flt button { padding: 3px 7px; }
+@media (max-width: 1000px) { .vt-rg-trgs { grid-template-columns: 1fr; } #vt-section-pca-regime { margin: 4px 8px 12px; } }
+/* Structure Strikes */
+.vt-ss-struct { padding: 8px 12px 12px; } .vt-ss-h { margin-bottom: 6px; gap: 4px 10px; } .vt-ss-grid { gap: 8px; } .vt-ss-card header { padding: 5px 10px; } .vt-ss-body { padding: 0 10px 8px; } .vt-ss-g { margin: 7px 0 2px; font-size: 8.5px; }
+.vt-ss-t { font-size: 10.5px; } .vt-ss-t th, .vt-ss-t td { padding: 2px 5px; } .vt-ss-ap { padding: 3px 7px; margin-bottom: 2px; font-size: 10px; } .vt-ss-foot { margin-top: 6px; padding-top: 5px; }
+/* price targets as one 4-cell strip instead of four stacked rows */
+.vt-ss-pt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .vt-ss-pt > div { background: #0b1117; border-top: 2px solid #3a4552; padding: 3px 6px; line-height: 1.25; min-width: 0; } .vt-ss-pt > div.up { border-top-color: #00E676; } .vt-ss-pt > div.dn { border-top-color: #FF1744; } .vt-ss-pt > div.iv { border-top-color: #FFAB00; }
+.vt-ss-pt i { display: block; font: 700 8px ui-monospace, monospace; font-style: normal; letter-spacing: .6px; text-transform: uppercase; color: #6f7a88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .vt-ss-pt b { display: block; font: 700 12px ui-monospace, monospace; color: #e6edf3; } .vt-ss-pt small { display: block; font: 9px ui-monospace, monospace; color: #6f7a88; white-space: nowrap; }
+/* Dealer Strike Board */
+.vt-ssb-h { padding-bottom: 6px; } #vt-page-ss .vt-page-side .vt-sidebar { padding: 8px 10px; } .vt-ssb-s { margin-top: 7px; padding: 0 9px 7px; } .vt-ssb-s h5 { margin: 0 -9px 5px; padding: 5px 9px; font-size: 9.5px; letter-spacing: 1px; }
+.vt-ssb-t { font-size: 10.5px; } .vt-ssb-t th, .vt-ssb-t td { padding: 2px 4px; } .vt-ssb-rk { gap: 3px; } .vt-ssb-rk li { padding: 3px 6px; gap: 6px; line-height: 1.3; font-size: 10px; grid-template-columns: 14px 74px 1fr; } .vt-ssb-sub { margin: 8px 0 3px; } .vt-ssb-n { margin-top: 3px; }
+#vt-page-ss.vt-has-side.active { grid-template-columns: minmax(0, 1fr) 390px; }
+.vt-ss-t td.clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; } .vt-ss-t td.mut:last-child { max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Structure Strikes: current read + log side by side, one header line each */
+#vt-section-vol-structure { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; align-items: start; } #vt-section-vol-structure > .vt-section-header { grid-column: 1 / -1; grid-row: 1; padding-bottom: 2px; } #vt-section-vol-structure > .vt-section-header h2 { font-size: 12px; }
+#vt-section-vol-structure > .vt-row-label:nth-of-type(2) { grid-column: 1; grid-row: 2; } #vt-section-vol-structure > #vt-insight-current { grid-column: 1; grid-row: 3; } #vt-section-vol-structure > .vt-row-label:nth-of-type(4) { grid-column: 2; grid-row: 2; } #vt-section-vol-structure > #vt-insight-log { grid-column: 2; grid-row: 3; max-height: 260px; overflow-y: auto; }
+#vt-section-vol-structure .vt-row-desc { display: none; } #vt-section-ss > .vt-section-header { padding: 6px 12px 4px; } #vt-section-ss > .vt-section-header h2 { font-size: 13px; }
+@media (max-width: 1000px) { #vt-section-vol-structure { grid-template-columns: 1fr; } #vt-section-vol-structure > * { grid-column: 1 !important; grid-row: auto !important; } }
+.vt-xb-sess, .vt-xb-sess * { font-size: 10px; line-height: 1.4; } .vt-xb-sess .vt-xb-gr .t { font-size: 9.5px; }
