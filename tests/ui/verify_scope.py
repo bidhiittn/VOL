@@ -17,7 +17,7 @@ with sync_playwright() as p:
         chk(all(t in tk for t in ["NQ", "ES", "CL", "SI", "YM", "QQQ", "NDX", "OG", "GLD", "DIA", "DJX", "LO", "B_LCO", "SPX", "SPY"]), "tickers present")
         chk("GC" in tk, "GC selectable (user re-enabled)")
         rows = pg.eval_on_selector_all(".vt-trow", "r=>r.map(x=>[x.dataset.row,x.getBoundingClientRect().top,[...x.querySelectorAll('.vt-ticker')].map(b=>b.dataset.ticker)])")
-        chk(rows[0][0]=="indx" and rows[1][0]=="fut" and rows[0][1] < rows[1][1], "INDX row above =F row")
+        chk(rows[0][0]=="indx" and rows[1][0]=="fut" and rows[0][1] <= rows[1][1], "INDX group precedes =F group (inline, wraps on narrow widths)")
         chk("QQQ" in rows[0][2] and "NVDA" in rows[0][2] and "NQ" not in rows[0][2] and rows[1][2][:3]==["NQ","ES","GC"], "row contents: %s" % rows)
         shots.shot(pg, 1, "ALL_selector_main", vp, locator=".vt-header")
         pg.click('.vt-ticker[data-ticker="QQQ"]'); chk(pg.is_visible(".vt-pop"), "popup on standard ticker")

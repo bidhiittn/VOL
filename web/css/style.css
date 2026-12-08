@@ -711,3 +711,5 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--white)
 #vt-section-vol-structure .vt-row-desc { display: none; } #vt-section-ss > .vt-section-header { padding: 6px 12px 4px; } #vt-section-ss > .vt-section-header h2 { font-size: 13px; }
 @media (max-width: 1000px) { #vt-section-vol-structure { grid-template-columns: 1fr; } #vt-section-vol-structure > * { grid-column: 1 !important; grid-row: auto !important; } }
 .vt-xb-sess, .vt-xb-sess * { font-size: 10px; line-height: 1.4; } .vt-xb-sess .vt-xb-gr .t { font-size: 9.5px; }
+@media (max-width: 1250px) { #vt-page-ss.vt-has-side.active { grid-template-columns: minmax(0, 1fr) 340px; } }
+@media (max-width: 900px) { #vt-page-ss.vt-has-side.active { grid-template-columns: minmax(0, 1fr); } .vt-header { position: static; } .vt-ss-pt { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vt-ss-grid { grid-template-columns: minmax(0, 1fr); } }
